@@ -1,0 +1,135 @@
+/*Luis Gustavo Fortunato Filho*/
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: rgba(146, 139, 139, 0.767);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 0;
+}
+
+#caixaDemanda {
+    width: 60%;
+    min-height: 400px;
+    max-width: 900px;
+    background-color: rgb(245, 241, 241);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#cabecalhoDemanda {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 32px 16px;
+    border-bottom: 2px solid rgba(146, 139, 139, 0.3);
+}
+
+#cabecalhoDemanda h1 {
+    font-size: 28px;
+    margin: 0;
+}
+
+#cabecalhoDemanda button {
+    height: 36px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 10px;
+    color: rgb(224, 224, 224);
+    background-color: rgba(54, 10, 252, 0.795);
+    font-size: 14px;
+    font-weight: bolder;
+    cursor: pointer;
+}
+
+#cabecalhoDemanda button:hover {
+    background-color: rgba(44, 1, 236, 0.904);
+}
+
+#corpoDemanda {
+    padding: 24px 32px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 24px;
+}
+
+.campo {
+    display: flex;
+    flex-direction: column;
+}
+
+.campo.full {
+    grid-column: 1 / -1;
+}
+
+.campo label {
+    font-size: 15px;
+    font-weight: bold;
+    margin-bottom: 6px;
+    color: #333;
+}
+
+.campo label span.obrigatorio {
+    color: rgba(54, 10, 252, 0.795);
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+    padding: 14px;
+    font-size: 16px;
+    border: 2px solid gray;
+    border-radius: 5px;
+    background-color: white;
+    font-family: inherit;
+}
+
+.campo textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+#rodapeDemanda {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 32px;
+    border-top: 2px solid rgba(146, 139, 139, 0.3);
+}
+
+#rodapeDemanda button {
+    height: 46px;
+    min-width: 110px;
+    border: none;
+    border-radius: 24px;
+    font-size: 16px;
+    font-weight: bolder;
+    cursor: pointer;
+}
+
+#rodapeDemanda .cancelar {
+    background-color: rgb(224, 224, 224);
+    color: #333;
+}
+
+#rodapeDemanda .cancelar:hover {
+    background-color: rgb(200, 200, 200);
+}
+
+#rodapeDemanda .criar {
+    color: rgb(224, 224, 224);
+    background-color: rgba(54, 10, 252, 0.795);
+}
+
+#rodapeDemanda .criar:hover {
+    background-color: rgba(44, 1, 236, 0.904);
+}
+
+#rodapeDemanda .criar:active {
+    transform: scale(0.98);
+}

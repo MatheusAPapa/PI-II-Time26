@@ -1,0 +1,94 @@
+<!-- Luis Gustavo Fortunato Filho -->
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro Deemanda></title>
+    <link rel="stylesheet" href="../css/styleCad-Demanda.css">
+</head>
+<body>
+
+<div id="caixaDemanda">
+
+    <div id="cabecalhoDemanda">
+        <h1>Cadastro de Demanda</h1>
+        <button type="button">Importar demandas</button>
+    </div>
+
+    <form id="corpoDemanda">
+
+        <div class="campo">
+            <label>Projeto <span class="obrigatorio">*</span></label>
+            <select>
+                <option>Marketing (MAR)</option>
+                <option>Desenvolvimento (DEV)</option>
+                <option>Financeiro (FIN)</option>
+            </select>
+        </div>
+
+        <div class="campo">
+            <label>Tipo da demanda <span class="obrigatorio">*</span></label>
+            <select>
+                <option>Tarefa</option>
+                <option>Defeito</option>
+                <option>Melhoria</option>
+                <option>Documentação</option>
+            </select>
+        </div>
+
+        <div class="campo full">
+            <label>Título <span class="obrigatorio">*</span></label>
+            <input type="text" placeholder="Resumo da demanda">
+        </div>
+
+        <div class="campo">
+            <label>Data de início</label>
+            <input type="date">
+        </div>
+
+        <div class="campo">
+            <label>Prazo de finalização</label>
+            <input type="date">
+        </div>
+
+        <div class="campo full">
+            <label>Descrição</label>
+            <textarea placeholder="Descreva a demanda com detalhes..."></textarea>
+        </div>
+
+        <div class="campo">
+            <label>Responsável</label>
+            <select>
+                <option>Matheus</option>
+                <option>Luis</option>
+                <option>Gabriela</option>
+                <option>Daniel</option>
+                <option>Rafael</option>
+            </select>
+        </div>
+
+        <div class="campo">
+            <label>Prioridade</label>
+            <select>
+                <option>Baixa</option>
+                <option>Média</option>
+                <option>Alta</option>
+                <option>Crítica</option>
+            </select>
+        </div>
+
+    </form>
+
+    <div id="rodapeDemanda">
+        <label style="margin-right: auto; font-size: 14px; color: #555;">
+            <input type="checkbox" style="width: auto; padding: 0;"> Criar outra demanda
+        </label>
+        <button type="button" class="cancelar">Cancelar</button>
+        <button type="button" class="criar">Criar</button>
+    </div>
+
+</div>
+
+</body>
+</html>

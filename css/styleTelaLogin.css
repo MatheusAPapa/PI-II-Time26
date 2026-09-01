@@ -1,0 +1,59 @@
+/*Matheus Augusto Papa Batista*/
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: rgba(146, 139, 139, 0.767);
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+#caixaLogin { 
+    height: 40%;
+    width: 50%;
+    min-height: 350px;
+    max-width: 800px;
+    background-color: rgb(245, 241, 241);
+    border-radius: 18px;
+    display: flex;
+    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+}
+
+#caixaLogin h1 {
+    text-align: center;
+    font-size: 40px;
+}
+
+#caixaLogin input {
+    display: block;
+    padding: 20px;
+    width: 70%;
+    margin: 10px auto 20px;
+    font-size: 17px;
+    border: 2px solid gray;
+    border-radius: 5px;
+}
+
+#caixaLogin button {
+    height: 50px;
+    width: 100px;
+    margin-top: 30px;
+    border: none;
+    border-radius: 24px;
+    color: rgb(224, 224, 224);
+    background-color: rgba(54, 10, 252, 0.795);
+    font-size: 17px;
+    font-weight: bolder;
+}
+
+#caixaLogin button:hover {
+    background-color: rgba(44, 1, 236, 0.904);
+}
+
+#caixaLogin button:active {
+    transform: scale(0.98);
+}

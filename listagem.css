@@ -1,0 +1,173 @@
+/*Gabriela Tomie Mauri Tajima*/
+
+body {
+    font-family: Arial, sans-serif; 
+    margin: 0px;
+    background-color: #f2f2f2;
+    color: #333333;
+    display: flex; /* Deixa alinhado lado a lado */
+}
+
+/* Menu lateral */
+#menu-lateral {
+    background-color: #00008b;
+    width: 280px;
+    height: 100vh;
+    position: fixed;
+    top: 0px;
+    left: 0px;
+    padding-top: 30px;
+    box-sizing: border-box; /* Deixa o tamanho certo e fixo*/
+    border-right: 2px solid #000055; /* Linha divisoria do lado direito*/
+}
+
+/* Lista dentro do menu*/
+#menu-lateral ul {
+    list-style: none; /* Remove os marcadores da lista*/
+    padding: 0px;
+    margin: 0px;
+}
+
+/* Atalhos dentro do menu*/
+#menu-lateral a {
+    display: block; /* Ocupa a largura total*/
+    color: white;
+    text-decoration: none; /* Tira o sublinhado*/
+    padding: 18px 30px;
+    font-size: 18px;
+    font-weight: bold; /* Negrito*/
+}
+
+
+#menu-lateral a:hover, /* Quando passa pelo link muda a cor do fundo*/
+#menu-lateral a.ativo { /* Mostra qual pagina esta aberta*/
+    background-color: #000055;
+}
+
+/*conteudo principal */
+.conteudo-principal {
+    margin-top: 0px; 
+    margin-left: 280px; /* Faz com que não fique embaixo do menu*/
+    padding: 30px;
+    width: 100%;
+}
+
+/* Titulo e botão principal*/
+.cabecalho-pagina {
+    display: flex; /* Alinha lado a lado*/
+    justify-content: space-between; /* Titulo na esuqerda e botão na direita*/
+    align-items: center; /* Alinha na vertical*/
+    margin-bottom: 20px;
+}
+
+/* Coloca cor no titulo*/
+.cabecalho-pagina h2 {
+    color: #00008b;
+    margin: 0px;
+}
+
+
+/* caixa*/
+.caixa {
+    background-color: white;
+    border: 2px solid #ccc; /* Bordas das caixas em cinza */
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+/* Deixa as linhas de filtros juntas*/
+.filtros {
+    display: flex;
+    flex-direction: column; /* Alinha com a linha de busca*/
+    gap: 15px;
+}
+
+/* Linhas do filtro*/
+.linha-busca, 
+.linha-categoria {
+    display: flex; /* Alinha titulo com os botões*/
+    align-items: center; /* Alinha no centro*/
+    gap: 15px;
+}
+
+/* Texto do filtro*/
+.titulo-filtro {
+    font-weight: bold; /* Negrito*/
+    color: #00008b;
+    font-size: 14px;
+    min-width: 100px;
+}
+
+/* Estilo dos botões*/
+.btn {
+    padding: 10px 15px;
+    border: none; /* Remove a borda padrão*/
+    border-radius: 5px;
+    cursor: pointer; /* Muda o mouse*/
+    font-weight: bold;
+    font-size: 14px;
+}
+
+/* Botoão azul*/
+.btn-primario {
+    background-color: #00008b;
+    color: white;
+}
+
+/* Escurece ao passar pelo botão*/
+.btn-primario:hover {
+    background-color: #000055;
+}
+
+/* Botões cinzas*/
+.btn-acao {
+    background-color: #e6e6e6;
+    color: #00008b;
+    padding: 8px 12px;
+    font-size: 13px;
+    border: 1px solid #ccc;
+}
+
+/* Escurece ao passar pelo botão*/
+.btn-acao:hover {
+    background-color: #d9d9d9;
+}
+
+/* Botão de limpar filtro*/
+.btn-limpar {
+    background-color: transparent;
+    color: #cc0000;
+    text-decoration: underline; /* Sublinha o texto*/
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: normal;
+}
+
+/* Escurece ao passar pelo botão*/
+.btn-limpar:hover {
+    color: #990000;
+    font-weight: bold;
+}
+
+/* Tabela com os dados*/
+.tabela-dados {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+/* Deixa um padrão entre as categorias e os dados*/
+.tabela-dados th, 
+.tabela-dados td {
+    border: 2px solid #ccc; /* Borda cinza */
+    padding: 10px;
+    text-align: left;
+}
+
+/* Titulo da tabela*/
+.tabela-dados th {
+    background-color: #e6e6e6;
+    color: #00008b;
+    font-weight: bold; /* Negrito*/
+}

@@ -38,7 +38,7 @@ body {
  
 a { color: inherit; }
  
-/* ---------- layout ---------- */
+/* layout */
  
 .app {
   display: flex;
@@ -123,7 +123,7 @@ a { color: inherit; }
   max-width: 1180px;
 }
  
-/* ---------- header ---------- */
+/* header  */
  
 .topo {
   display: flex;
@@ -150,7 +150,7 @@ a { color: inherit; }
   white-space: nowrap;
 }
  
-/* ---------- resumo (hero) ---------- */
+/* hero */
  
 .resumo {
   display: grid;
@@ -218,7 +218,7 @@ a { color: inherit; }
  
 .resumo-status .percentual { font-size: .8rem; color: var(--muted); }
  
-/* ---------- paineis ---------- */
+/* paineis */
  
 .grid-2 {
   display: grid;
@@ -272,7 +272,7 @@ a { color: inherit; }
   font-weight: 600;
 }
  
-/* ---------- listas de demandas ---------- */
+/* listas de demandas */
  
 .lista-demandas {
   list-style: none;
@@ -328,7 +328,7 @@ a { color: inherit; }
   color: var(--alta);
 }
  
-/* ---------- acessibilidade ---------- */
+/* acessibilidade  */
  
 a:focus-visible, button:focus-visible {
   outline: 2px solid var(--brand-2);
@@ -339,7 +339,7 @@ a:focus-visible, button:focus-visible {
   * { transition: none !important; }
 }
  
-/* ---------- responsivo ---------- */
+/* responsivo */
  
 @media (max-width: 900px) {
   .app { flex-direction: column; }

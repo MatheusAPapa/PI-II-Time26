@@ -1,0 +1,21 @@
+{
+  "name": "pi-ii-time26",
+  "version": "1.0.0",
+  "description": "Projeto integrador II, segundo semestre de engenharia de software na PUC campinas.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MatheusAPapa/PI-II-Time26.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/MatheusAPapa/PI-II-Time26/issues"
+  },
+  "homepage": "https://github.com/MatheusAPapa/PI-II-Time26#readme"
+}

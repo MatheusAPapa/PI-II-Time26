@@ -1,4 +1,4 @@
-/* Rafael Salazar Ahumada Comitre */
+<!--Rafael Salazar Ahumada Comitre -->
 
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -11,12 +11,15 @@
 <body>
 <div class="app">
  
+    <!--Barra lateral fixa com a marca do sistema e a navegação principal-->
     <aside class="sidebar">
         <div class="brand">
             <span class="brand-mark">D</span>
             <span>Demandas</span>
         </div>
         <nav class="nav">
+
+            <!--Item ativo: visão geral da página-->
             <a class="nav-item ativo" href="#">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
                 Visão Geral
@@ -33,6 +36,8 @@
     </aside>
  
     <main class="main">
+
+        <!--Cabeçalho da página: título, descrição e data da última atualização-->
         <header class="topo">
             <div>
                 <h1>Painel de Demandas</h1>
@@ -40,11 +45,14 @@
             </div>
             <span class="topo-meta">Atualizado em 01/09/2026</span>
         </header>
- 
+        
+        <!--Bloco de resumo (hero): total de demandas + barra segmentada mostrando a proporção de cada status, e a lista com os números individuais de cada status-->
         <section class="resumo">
             <div class="resumo-total">
                 <span class="resumo-numero">248</span>
                 <span class="resumo-label">demandas no total</span>
+
+                <!--Barra visual dividida proporcionalmente por status. A largura (width) de cada <span> é definida manualmente em porcentagem, correspondendo aos números abaixo-->
                 <div class="barra-segmentada" role="img" aria-label="Distribuição: 25% abertas, 21,8% em andamento, 8,5% em revisão, 39,5% concluídas, 5,2% canceladas">
                     <span style="width:25%;background:var(--aberta)"></span>
                     <span style="width:21.8%;background:var(--andamento)"></span>
@@ -53,6 +61,8 @@
                     <span style="width:5.2%;background:var(--cancelada)"></span>
                 </div>
             </div>
+
+            <!--Lista com a contagem e o percentual de cada status. A variável CSS --cor (definida inline em cada <li>) controla a cor da borda esquerda de cada item-->
             <ul class="resumo-status">
                 <li style="--cor:var(--aberta)">
                     <span class="rotulo">Abertas</span>
@@ -81,7 +91,8 @@
                 </li>
             </ul>
         </section>
- 
+        
+        <!--Dois painéis lado a lado: demandas por prioridade e por tipo. Cada "linha" tem um rótulo, uma barra de progresso e o valor numérico correspondente-->
         <section class="grid-2">
             <div class="painel">
                 <h2>Demanda por prioridade</h2>
@@ -131,7 +142,8 @@
                 </div>
             </div>
         </section>
- 
+        
+        <!--Dois painéis lado a lado: listas de demandas que precisam de atenção-->
         <section class="grid-2">
             <div class="painel">
                 <h2>Demandas críticas pendentes</h2>
@@ -144,6 +156,8 @@
                     <li>
                         <span class="tag">DM-1103</span>
                         <p class="titulo">Vazamento de dados reportado por cliente</p>
+
+                        <!--A classe "urgencia" muda de cor conforme a proximidade do prazo -->
                         <p class="meta">Equipe de segurança · aberta há 2 dias</p>
                     </li>
                 </ul>

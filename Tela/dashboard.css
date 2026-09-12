@@ -1,6 +1,6 @@
 /* Rafael Salazar Ahumada Comitre */
 
-/* Deefini variaveis que salvaram cores para a pagina*/
+/*Defini variaveis que salvaram cores para a pagina*/
 :root {
   --bg: #F1F3F9;
   --surface: #FFFFFF;
@@ -12,13 +12,15 @@
   --brand: #1B2160;
   --brand-2: #3548C4;
   --brand-tint: #EEF0FC;
- 
+
+  /*Cores por status da demanda*/
   --aberta: #F5A524;
   --andamento: #3B6EF6;
   --revisao: #9061F9;
   --concluida: #1DB374;
   --cancelada: #9AA0B4;
- 
+  
+  /*Cores por nível de prioridade*/
   --critica: #E13B3B;
   --alta: #F0782C;
   --media: #EFC13C;
@@ -36,13 +38,13 @@ body {
   font-family: Arial, Helvetica, sans-serif;
   background-color: var(--bg);
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums; /*Mantém números alinhados/monoespaçados*/
 }
  
 a { color: inherit; }
  
-/* layout */
- 
+/*Layout*/
+/*Estrutura geral: barra lateral fixa + conteúdo principal lado a lado*/
 .app {
   display: flex;
   min-height: 100vh;
@@ -112,7 +114,8 @@ a { color: inherit; }
   background: rgba(255, 255, 255, .09);
   color: #fff;
 }
- 
+
+/*Estado do item de navegação da página atual*/
 .nav-item.ativo {
   background: rgba(255, 255, 255, .16);
   color: #fff;
@@ -126,7 +129,7 @@ a { color: inherit; }
   max-width: 1180px;
 }
  
-/* header  */
+/*Header*/
  
 .topo {
   display: flex;
@@ -153,8 +156,9 @@ a { color: inherit; }
   white-space: nowrap;
 }
  
-/* hero */
- 
+/*Hero*/
+
+/*Cartão de resumo: número total à esquerda + barra segmentada, e a lista de status à direita (ver .resumo-status abaixo)*/
 .resumo {
   display: grid;
   grid-template-columns: 280px 1fr;
@@ -181,7 +185,8 @@ a { color: inherit; }
   color: var(--muted);
   margin-top: 6px;
 }
- 
+
+/*Barra horizontal dividida em segmentos coloridos (um por status) A largura de cada segmento é definida via "style" inline no HTML, proporcional ao percentual de cada statuS*/
 .barra-segmentada {
   display: flex;
   width: 100%;
@@ -193,7 +198,8 @@ a { color: inherit; }
 }
  
 .barra-segmentada span { height: 100%; }
- 
+
+/*Grade com um item por status, cada um com uma cor de borda própria definida pela variável --cor (setada inline em cada <li> no HTML)*/
 .resumo-status {
   list-style: none;
   margin: 0;
@@ -221,8 +227,9 @@ a { color: inherit; }
  
 .resumo-status .percentual { font-size: .8rem; color: var(--muted); }
  
-/* paineis */
- 
+/*Paineis*/
+
+/*Grade de 2 colunas usada tanto nos painéis de prioridade/tipo quanto nas listas de demandas críticas/próximas do prazo*/
 .grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -242,7 +249,8 @@ a { color: inherit; }
   font-size: 1.05rem;
   margin: 0 0 18px;
 }
- 
+
+/*Uma "linha" de barra de progresso: rótulo + trilha + valor numérico, usada nos painéis de "Demanda por prioridade" e "Demanda por tipo"*/
 .linha {
   display: grid;
   grid-template-columns: 92px 1fr 36px;
@@ -255,14 +263,16 @@ a { color: inherit; }
 .linha:last-child { margin-bottom: 0; }
  
 .linha .rotulo { color: var(--ink-soft); }
- 
+
+/*Fundo (trilho) da barra de progresso de cada linha*/
 .trilha {
   background: var(--brand-tint);
   border-radius: 999px;
   height: 8px;
   overflow: hidden;
 }
- 
+
+/*Preenchimento da barra: a largura e a cor (--cor) vêm inline no HTML, proporcionais ao valor que a barra representa*/
 .trilha span {
   display: block;
   height: 100%;
@@ -275,8 +285,9 @@ a { color: inherit; }
   font-weight: 600;
 }
  
-/* listas de demandas */
- 
+/*Listas de demandas*/
+
+/*Lista usada nos painéis "Demandas críticas pendentes" e "Próximas do prazo de finalização"*/
 .lista-demandas {
   list-style: none;
   margin: 0;
@@ -295,7 +306,8 @@ a { color: inherit; }
  
 .lista-demandas li:first-child { padding-top: 0; }
 .lista-demandas li:last-child { border-bottom: none; padding-bottom: 0; }
- 
+
+/*Etiqueta com o código da demanda (ex: DM-1042)*/
 .tag {
   align-self: flex-start;
   font-size: .75rem;
@@ -316,7 +328,8 @@ a { color: inherit; }
   align-items: center;
   gap: 8px;
 }
- 
+
+/*Selo de urgência de prazo. Por padrão usa tom vermelho (mais urgente); a classe modificadora ".atencao" abaixo troca para tom amarelo/laranja (prazo próximo, mas não imediato)*/
 .urgencia {
   font-size: .72rem;
   font-weight: 600;
@@ -331,19 +344,22 @@ a { color: inherit; }
   color: var(--alta);
 }
  
-/* acessibilidade  */
+/*Acessibilidade*/
  
+/*Contorno visível ao navegar por teclado (Tab), para acessibilidade*/
 a:focus-visible, button:focus-visible {
   outline: 2px solid var(--brand-2);
   outline-offset: 2px;
 }
- 
+
+/*Remove transições/animações para quem configurou o sistema para reduzir movimento (acessibilidade)*/
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
  
-/* responsivo */
- 
+/*Responsivo*/
+
+/*Ajustes de layout para telas menores que 900px: a barra lateral passa a ficar no topo (em linha) e as grades viram coluna única*/
 @media (max-width: 900px) {
   .app { flex-direction: column; }
  

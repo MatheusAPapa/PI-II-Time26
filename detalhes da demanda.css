@@ -6,6 +6,14 @@ body {
   padding: 20px;
 }
 
+input, textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #807e7e;
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+
 .card {
   background-color: white;
   max-width: 450px;
@@ -21,8 +29,29 @@ h1 {
   font-size: 25px;
 }
 
-.grupobotoes {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
+.grupobotoes input {
+  display: none;
+}
+
+.grupobotoes label {
+  padding: 8px 15px;
+  border: 1px solid #807e7e;
+  border-radius: 5px;
+  background-color: white;
+}
+
+.grupobotoes input:checked + label {
+  background-color: #0955ee;
+  color: white;
+}
+
+.erro-campo {
+  border: 1px solid red;
+}
+
+.mensagem-erro {
+  color: red;
+  font-size: 13px;
+  margin-top: 5px;
+  margin-bottom: 10px;
 }

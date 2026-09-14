@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Listagem de Demandas</title>
-    <link rel="stylesheet" href="listagem.css">
+    <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
@@ -32,30 +32,49 @@
             <button type="button" class="btn btn-primario">+ Nova Demanda</button>
         </div>
 
-        <!-- Caixa de filtros e busca -->
-        <div class="caixa">
-            <!-- Organiza em linhas-->
-            <div class="filtros">
-                <!-- Linha da busca geral-->
-                <div class="linha-busca">
-                    <span class="titulo-filtro">Busca Geral:</span>
-                    <!-- Botão do buscar-->
-                    <button type="button" class="btn btn-primario">Buscar</button>
-                </div>
-
-                <!-- Linha de filtrar por categoria-->
-                <div class="linha-categoria">
-                    <span class="titulo-filtro">Filtros:</span>
-                    <!-- Botão filtrar por status-->
-                    <button type="button" class="btn btn-acao">Filtrar por Status</button>
-                    <!-- Botão filtrar por responsavel-->
-                    <button type="button" class="btn btn-acao">Filtrar por Responsável</button>
-                    <!--Botão limpar filtro-->
-                    <button type="button" class="btn btn-limpar">Limpar Filtro</button>
-                </div>
-            </div>
+<!-- Caixa de filtros e busca -->
+<div class="caixa">
+    <!-- Organiza em linhas-->
+    <div class="filtros">
+        <!-- Linha da busca geral-->
+        <div class="linha-busca">
+            <span class="titulo-filtro">Busca Geral:</span>
+            <input type="text" id="campoBusca" placeholder="Digite para buscar...">
+            <!-- Para conectar com JavaScript-->
+            <button type="button" id="btnBuscar" class="btn btn-primario">Buscar</button>
         </div>
 
+        <!-- JavaScript coloca mensgaem de erro-->
+        <div id="erroBusca" class="mensagem-erro"></div>
+
+        <!-- Linha de filtrar por categoria-->
+        <div class="linha-categoria">
+            <span class="titulo-filtro">Filtros:</span>
+
+            <!-- Caixinha para escolher o Status -->
+            <select id="selectStatus" class="btn btn-acao">
+                <option value="">Filtrar por Status</option>
+                <option value="Aberta">Aberta</option>
+                <option value="Em andamento">Em andamento</option>
+                <option value="Concluída">Concluída</option>
+            </select>
+            
+            <!-- Caixinha para escolher o Responsável -->
+            <select id="selectResponsavel" class="btn btn-acao">
+                <option value="">Filtrar por Responsável</option>
+                <option value="João Silva">João Silva</option>
+                <option value="Maria Santos">Maria Santos</option>
+                <option value="Leticia Sousa">Leticia Sousa</option>
+                <option value="Beatriz Nunes">Beatriz Nunes</option>
+                <option value="Igor Almeida">Igor Almeida</option>
+                <option value="Julia Alves">Julia Alves</option>
+            </select>
+
+            <!-- Para conectar com JavaScript-->
+            <button type="button" id="btnLimpar" class="btn btn-limpar">Limpar Filtro</button>
+        </div>
+    </div>
+</div>
         <!-- Tabela de dados -->
         <div class="caixa">
             <table class="tabela-dados">
@@ -177,6 +196,6 @@
         </div>
 
     </div>
-
+<script src="listagem.js"></script>
 </body>
 </html>

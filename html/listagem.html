@@ -1,0 +1,182 @@
+<!--Gabriela Tomie Mauri Tajima-->
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Listagem de Demandas</title>
+    <link rel="stylesheet" href="../css/listagem.css">
+</head>
+<body>
+
+    <!-- Menu no canto esquerdo inteiro-->
+    <div id="menu-lateral">
+        <!-- Lista que organiza o menu-->
+        <ul>
+            <!-- item visão geral do menu -->
+            <li><a href="dashboard.html">Visão Geral</a></li>
+             <!-- item demandas do menu -->
+            <li><a href="listagem.html" class="ativo">Demandas</a></li>
+             <!-- item relátorios do menu -->
+            <li><a href="cadastro.html">Relatórios</a></li>
+        </ul>
+    </div>
+
+    <!-- Deixa o conteudo principal alinhado-->
+    <div class="conteudo-principal">
+        
+        <!-- Alinha o titulo e o botão nova demanda-->
+        <div class="cabecalho-pagina">
+            <h2>Listagem de Demandas</h2>
+            <!-- botão nova demanda-->
+            <button type="button" class="btn btn-primario">+ Nova Demanda</button>
+        </div>
+
+        <!-- Caixa de filtros e busca -->
+        <div class="caixa">
+            <!-- Organiza em linhas-->
+            <div class="filtros">
+                <!-- Linha da busca geral-->
+                <div class="linha-busca">
+                    <span class="titulo-filtro">Busca Geral:</span>
+                    <!-- Botão do buscar-->
+                    <button type="button" class="btn btn-primario">Buscar</button>
+                </div>
+
+                <!-- Linha de filtrar por categoria-->
+                <div class="linha-categoria">
+                    <span class="titulo-filtro">Filtros:</span>
+                    <!-- Botão filtrar por status-->
+                    <button type="button" class="btn btn-acao">Filtrar por Status</button>
+                    <!-- Botão filtrar por responsavel-->
+                    <button type="button" class="btn btn-acao">Filtrar por Responsável</button>
+                    <!--Botão limpar filtro-->
+                    <button type="button" class="btn btn-limpar">Limpar Filtro</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabela de dados -->
+        <div class="caixa">
+            <table class="tabela-dados">
+                <!-- Cabeçalho com os nomes das colunas-->
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Título</th>
+                        <th>Tipo</th>
+                        <th>Prioridade</th>
+                        <th>Status</th>
+                        <th>Projeto</th>
+                        <th>Responsável</th>
+                        <th>Criação</th>
+                        <th>Prazo</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <!-- linhas com as informações por demandas-->
+                <tbody>
+                    <!-- Demanda 001-->
+                    <tr>
+                        <td>001</td>
+                        <td>Corrigir erro no Login</td>
+                        <td>Defeito</td>
+                        <td>Crítica</td>
+                        <td>Aberta</td>
+                        <td>Portal Web</td>
+                        <td>João Silva</td>
+                        <td>10/08/2026</td>
+                        <td>15/09/2026</td>
+                        <td>
+                            <button type="button" class="btn btn-acao">Ver</button>
+                            <button type="button" class="btn btn-acao">Editar</button>
+                        </td>
+                    </tr>
+                    <!-- Demanda 002-->
+                    <tr>
+                        <td>002</td>
+                        <td>Documentação da API</td>
+                        <td>Documentação</td>
+                        <td>Baixa</td>
+                        <td>Em andamento</td>
+                        <td>API Gateway</td>
+                        <td>Maria Santos</td>
+                        <td>08/08/2026</td>
+                        <td>22/10/2026</td>
+                        <td>
+                            <button type="button" class="btn btn-acao">Ver</button>
+                            <button type="button" class="btn btn-acao">Editar</button>
+                        </td>
+                    </tr>
+                    <!-- Demanda 003-->
+                    <tr>
+                        <td>003</td>
+                        <td>Corrigir erro de duplicidade no cadastro de clientes</td>
+                        <td>Defeito</td>
+                        <td>Alta</td>
+                        <td>Em andamento</td>
+                        <td>CRM Interno</td>
+                        <td>Leticia Sousa</td>
+                        <td>05/08/2026</td>
+                        <td>10/09/2026</td>
+                        <td>
+                            <button type="button" class="btn btn-acao">Ver</button>
+                            <button type="button" class="btn btn-acao">Editar</button>
+                        </td>
+                    </tr>
+                    <!-- Demanda 004-->
+                    <tr>
+                        <td>004</td>
+                        <td>Melhorar layout responsivo do painel administrativo</td>
+                        <td>Melhoria</td>
+                        <td>Baixa</td>
+                        <td>Aberta</td>
+                        <td>Painel Gerencial</td>
+                        <td>Beatriz Nunes</td>
+                        <td>10/08/2026</td>
+                        <td>10/10/2026</td>
+                        <td>
+                            <button type="button" class="btn btn-acao">Ver</button>
+                            <button type="button" class="btn btn-acao">Editar</button>
+                        </td>
+                    </tr>
+                    <!-- Demanda 005-->
+                    <tr>
+                        <td>005</td>
+                        <td>Criar exportação de relatórios em Excel</td>
+                        <td>Tarefa</td>
+                        <td>Média</td>
+                        <td>Aberta</td>
+                        <td>Painel de Demandas</td>
+                        <td>Igor Almeida</td>
+                        <td>23/08/2026</td>
+                        <td>20/11/2026</td>
+                        <td>
+                            <button type="button" class="btn btn-acao">Ver</button>
+                            <button type="button" class="btn btn-acao">Editar</button>
+                        </td>
+                    </tr>
+                    <!-- Demanda 006-->
+                    <tr>
+                        <td>006</td>
+                        <td>Elaborar manual de uso do sistema para novos colaboradores</td>
+                        <td>Documentação</td>
+                        <td>Baixa</td>
+                        <td>Aberta</td>
+                        <td>Portal do Colaborador</td>
+                        <td>Julia Alves</td>
+                        <td>16/08/2026</td>
+                        <td>15/12/2026</td>
+                        <td>
+                            <button type="button" class="btn btn-acao">Ver</button>
+                            <button type="button" class="btn btn-acao">Editar</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!--Matheus Augusto Papa Batista-->
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="../css/styleTelaLogin.css">
+    <script src="../js/scriptTelaLogin.js" defer></script>
+    <title>Tela de Login</title>
+</head>
+<body>
+    <!--caixa conteiner-->
+    <div id="caixaLogin" class="">
+        <h1>Login</h1>
+        <form id="formLogin" novalidate>
+            <!--email-->
+            <label for="email">Email</label>
+            <input type="email" name="email" id="email" placeholder="Digite seu e-mail" autocomplete="email">
+            <div class="alert d-none col-8 text-center mx-auto" id="erroEmail" role="alert"></div>
+
+        <!--senha-->
+            <label for="senha">Senha</label>
+            <input type="password" name="senha" id="senha" placeholder="Digite sua senha" autocomplete="current-password">
+            <div class="alert d-none col-8 text-center mx-auto" id="erroSenha" role="alert"></div>
+
+            <a href="" target="_blank" id="esqueceuSenha">Esqueceu a senha</a>
+            
+            <div id="botaoConteiner"><button type="submit">Login</button></div>
+        </form>
+    </div>
+</body>
+</html>

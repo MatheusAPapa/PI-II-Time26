@@ -1,0 +1,385 @@
+/* Rafael Salazar Ahumada Comitre */
+
+/*Defini variaveis que salvaram cores para a pagina*/
+:root {
+  --bg: #F1F3F9;
+  --surface: #FFFFFF;
+  --ink: #171A33;
+  --ink-soft: #4B4F6B;
+  --muted: #7B7F9B;
+  --border: #E2E5F0;
+ 
+  --brand: #1B2160;
+  --brand-2: #3548C4;
+  --brand-tint: #EEF0FC;
+
+  /*Cores por status da demanda*/
+  --aberta: #F5A524;
+  --andamento: #3B6EF6;
+  --revisao: #9061F9;
+  --concluida: #1DB374;
+  --cancelada: #9AA0B4;
+  
+  /*Cores por nível de prioridade*/
+  --critica: #E13B3B;
+  --alta: #F0782C;
+  --media: #EFC13C;
+  --baixa: #35B37E;
+ 
+  --radius-lg: 20px;
+  --radius-md: 16px;
+  --shadow: 0 1px 2px rgba(23,26,51,.05), 0 10px 28px rgba(23,26,51,.06);
+}
+ 
+* { box-sizing: border-box; }
+ 
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums; /*Mantém números alinhados/monoespaçados*/
+}
+ 
+a { color: inherit; }
+ 
+/*Layout*/
+/*Estrutura geral: barra lateral fixa + conteúdo principal lado a lado*/
+.app {
+  display: flex;
+  min-height: 100vh;
+  align-items: stretch;
+}
+ 
+.sidebar {
+  width: 250px;
+  flex-shrink: 0;
+  background-color: var(--brand);
+  color: #fff;
+  padding: 28px 20px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+}
+ 
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: 'Sora', sans-serif;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+ 
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Sora', sans-serif;
+  font-weight: 700;
+}
+ 
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+ 
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: rgba(255, 255, 255, .72);
+  text-decoration: none;
+  font-size: .95rem;
+  transition: background .15s ease, color .15s ease;
+}
+ 
+.nav-item svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+ 
+.nav-item:hover {
+  background: rgba(255, 255, 255, .09);
+  color: #fff;
+}
+
+/*Estado do item de navegação da página atual*/
+.nav-item.ativo {
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
+  font-weight: 600;
+}
+ 
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 36px 40px 60px;
+  max-width: 1180px;
+}
+ 
+/*Header*/
+ 
+.topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  margin-bottom: 26px;
+}
+ 
+.topo h1 {
+  font-family: 'Sora', sans-serif;
+  font-size: 1.8rem;
+  margin: 0 0 6px;
+}
+ 
+.topo p {
+  color: var(--muted);
+  margin: 0;
+}
+ 
+.topo-meta {
+  font-size: .85rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+ 
+/*Hero*/
+
+/*Cartão de resumo: número total à esquerda + barra segmentada, e a lista de status à direita (ver .resumo-status abaixo)*/
+.resumo {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 32px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 28px 32px;
+  margin-bottom: 24px;
+}
+ 
+.resumo-total { display: flex; flex-direction: column; }
+ 
+.resumo-numero {
+  font-family: 'Sora', sans-serif;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+ 
+.resumo-label {
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+/*Barra horizontal dividida em segmentos coloridos (um por status) A largura de cada segmento é definida via "style" inline no HTML, proporcional ao percentual de cada statuS*/
+.barra-segmentada {
+  display: flex;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 18px;
+  background: var(--brand-tint);
+}
+ 
+.barra-segmentada span { height: 100%; }
+
+/*Grade com um item por status, cada um com uma cor de borda própria definida pela variável --cor (setada inline em cada <li> no HTML)*/
+.resumo-status {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 18px;
+}
+ 
+.resumo-status li {
+  border-left: 3px solid var(--cor, var(--border));
+  padding-left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+ 
+.resumo-status .rotulo { font-size: .85rem; color: var(--muted); }
+ 
+.resumo-status .numero {
+  font-family: 'Sora', sans-serif;
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+ 
+.resumo-status .percentual { font-size: .8rem; color: var(--muted); }
+ 
+/*Paineis*/
+
+/*Grade de 2 colunas usada tanto nos painéis de prioridade/tipo quanto nas listas de demandas críticas/próximas do prazo*/
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+ 
+.painel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 24px 26px;
+}
+ 
+.painel h2 {
+  font-family: 'Sora', sans-serif;
+  font-size: 1.05rem;
+  margin: 0 0 18px;
+}
+
+/*Uma "linha" de barra de progresso: rótulo + trilha + valor numérico, usada nos painéis de "Demanda por prioridade" e "Demanda por tipo"*/
+.linha {
+  display: grid;
+  grid-template-columns: 92px 1fr 36px;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  font-size: .9rem;
+}
+ 
+.linha:last-child { margin-bottom: 0; }
+ 
+.linha .rotulo { color: var(--ink-soft); }
+
+/*Fundo (trilho) da barra de progresso de cada linha*/
+.trilha {
+  background: var(--brand-tint);
+  border-radius: 999px;
+  height: 8px;
+  overflow: hidden;
+}
+
+/*Preenchimento da barra: a largura e a cor (--cor) vêm inline no HTML, proporcionais ao valor que a barra representa*/
+.trilha span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cor);
+}
+ 
+.linha .valor {
+  text-align: right;
+  font-weight: 600;
+}
+ 
+/*Listas de demandas*/
+
+/*Lista usada nos painéis "Demandas críticas pendentes" e "Próximas do prazo de finalização"*/
+.lista-demandas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+ 
+.lista-demandas li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+ 
+.lista-demandas li:first-child { padding-top: 0; }
+.lista-demandas li:last-child { border-bottom: none; padding-bottom: 0; }
+
+/*Etiqueta com o código da demanda (ex: DM-1042)*/
+.tag {
+  align-self: flex-start;
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--brand-2);
+  background: var(--brand-tint);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+ 
+.titulo { margin: 0; font-weight: 600; }
+ 
+.meta {
+  margin: 0;
+  font-size: .85rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/*Selo de urgência de prazo. Por padrão usa tom vermelho (mais urgente); a classe modificadora ".atencao" abaixo troca para tom amarelo/laranja (prazo próximo, mas não imediato)*/
+.urgencia {
+  font-size: .72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #FCE9E9;
+  color: var(--critica);
+}
+ 
+.urgencia.atencao {
+  background: #FFF3DA;
+  color: var(--alta);
+}
+ 
+/*Acessibilidade*/
+ 
+/*Contorno visível ao navegar por teclado (Tab), para acessibilidade*/
+a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--brand-2);
+  outline-offset: 2px;
+}
+
+/*Remove transições/animações para quem configurou o sistema para reduzir movimento (acessibilidade)*/
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+ 
+/*Responsivo*/
+
+/*Ajustes de layout para telas menores que 900px: a barra lateral passa a ficar no topo (em linha) e as grades viram coluna única*/
+@media (max-width: 900px) {
+  .app { flex-direction: column; }
+ 
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+    padding: 16px 20px;
+  }
+ 
+  .nav { flex-direction: row; overflow-x: auto; }
+ 
+  .main { padding: 24px 20px 40px; max-width: 100%; }
+ 
+  .resumo { grid-template-columns: 1fr; }
+ 
+  .resumo-status { grid-template-columns: repeat(2, 1fr); }
+ 
+  .grid-2 { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "pi-ii-time26",
+  "version": "1.0.0",
+  "description": "Projeto integrador II, segundo semestre de engenharia de software na PUC campinas.",
+  "main": "index.ts",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start":"npx tsc-watch --onSuccess \"node ./lib/index.js\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MatheusAPapa/PI-II-Time26.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/MatheusAPapa/PI-II-Time26/issues"
+  },
+  "homepage": "https://github.com/MatheusAPapa/PI-II-Time26#readme",
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@tsconfig/recommended": "^1.0.13",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.5",
+    "tsc-watch": "^7.2.1",
+    "typescript": "^7.0.2"
+  }
+}

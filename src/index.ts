@@ -16,6 +16,7 @@
 
 import express, { NextFunction, Request, Response } from "express";
 import dashboardRoutes from "./routes/dashboard.routes";
+import detalhesdemanda from "./routes/detalhesdemanda.routes";
 
 // Cria a aplicação Express.
 const app = express();
@@ -30,6 +31,7 @@ app.use(express.json());
 
 // app.use("/caminho", router) coloca todas as rotas do router sob esse prefixo.
 app.use("/dashboard", dashboardRoutes);
+app.use(detalhesdemanda);
 
 // Tratamento de rota inexistente (404)
 

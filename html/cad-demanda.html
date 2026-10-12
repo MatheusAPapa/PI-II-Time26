@@ -1,0 +1,108 @@
+<!-- Luis Gustavo Fortunato Filho -->
+
+<!DOCTYPE html>
+
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro Demanda</title>
+    <link rel="stylesheet" href="../css/styleCad-Demanda.css">
+    <script src="../js/VRF_ cad_demanda.js" defer></script>
+</head>
+<body>
+
+<div id="caixaDemanda">
+
+<div id="cabecalhoDemanda">
+    <h1>Cadastro de Demanda</h1>
+</div>
+
+<form id="corpoDemanda">
+
+    <div class="campo">
+        <label>Projeto <span class="obrigatorio">*</span></label>
+        <select id="projeto">
+            <option value="">Selecione um projeto</option>
+            <option value="Desenvolvimento (DEV)">Desenvolvimento (DEV)</option>
+        </select>
+        <span id="erroProjeto"></span>
+    </div>
+
+    <div class="campo">
+        <label>Tipo da demanda <span class="obrigatorio">*</span></label>
+        <select id="tipoDemanda">
+            <option value="">Selecione o tipo</option>
+            <option value="Tarefa">Tarefa</option>
+            <option value="Defeito">Defeito</option>
+            <option value="Melhoria">Melhoria</option>
+            <option value="Documentação">Documentação</option>
+        </select>
+        <span id="erroTipoDemanda"></span>
+    </div>
+
+    <div class="campo full">
+        <label>Título <span class="obrigatorio">*</span></label>
+        <input type="text" id="titulo" placeholder="Resumo da demanda">
+        <span id="erroTitulo"></span>
+    </div>
+
+    <div class="campo">
+        <label>Data de início</label>
+        <input type="date" id="datai">
+        <span id="erroDatai"></span>
+    </div>
+
+    <div class="campo">
+        <label>Prazo de finalização</label>
+        <input type="date" id="prazo">
+        <span id="erroPrazo"></span>
+    </div>
+
+    <div class="campo full">
+        <label>Descrição</label>
+        <textarea id="descricao" placeholder="Descreva a demanda com detalhes..."></textarea>
+        <span id="erroDescricao"></span>
+    </div>
+
+    <div class="campo">
+        <label>Responsável</label>
+        <select id="responsavel">
+            <option value="">Selecione o responsável</option>
+            <option value="Matheus">Matheus</option>
+            <option value="Luis">Luis</option>
+            <option value="Gabriela">Gabriela</option>
+            <option value="Daniel">Daniel</option>
+            <option value="Rafael">Rafael</option>
+        </select>
+        <span id="erroResponsavel"></span>
+    </div>
+
+    <div class="campo">
+        <label>Prioridade</label>
+        <select id="prioridade">
+            <option value="">Selecione a prioridade</option>
+            <option value="Baixa">Baixa</option>
+            <option value="Média">Média</option>
+            <option value="Alta">Alta</option>
+            <option value="Crítica">Crítica</option>
+        </select>
+        <span id="erroPrioridade"></span>
+    </div>
+
+    <div id="rodapeDemanda">
+        <label style="margin-right: auto; font-size: 14px; color: #555;">
+            <input type="checkbox" id="criarOutra" style="width: auto; padding: 0;">
+            Criar outra demanda
+        </label>
+
+        <button type="button" class="cancelar">Cancelar</button>
+        <button type="submit" class="criar">Criar</button>
+    </div>
+</form>
+
+
+</div>
+
+</body>
+</html>

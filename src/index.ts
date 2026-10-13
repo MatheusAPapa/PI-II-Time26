@@ -16,6 +16,7 @@
 
 import express, { NextFunction, Request, Response } from "express";
 import dashboardRoutes from "./routes/dashboard.routes";
+import detalhesdemanda from "./routes/detalhesdemanda.routes";
 import cadastroDemandaRouter from "./routes/cadastroedição.routes";
 import loginRoutes from "./routes/login.routes";
 import demandasRoutes from "./routes/demandas.routes";
@@ -35,6 +36,7 @@ app.use(express.json());
 
 // app.use("/caminho", router) coloca todas as rotas do router sob esse prefixo.
 app.use("/dashboard", dashboardRoutes);
+app.use(detalhesdemanda);
 app.use(cadastroDemandaRouter);
 app.use(loginRoutes);
 app.use("/demandas", demandasRoutes);

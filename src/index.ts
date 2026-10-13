@@ -1,5 +1,5 @@
 /**
- Rafael Salazar Ahumada Comitre
+ Rafael Salazar Ahumada Comitre4
 
  Descrição:
    Ponto de entrada do backend. Este arquivo:
@@ -16,9 +16,12 @@
 
 import express, { NextFunction, Request, Response } from "express";
 import dashboardRoutes from "./routes/dashboard.routes";
+import cadastroDemandaRouter from "./routes/cadastroedição.routes";
 
 // Cria a aplicação Express.
 const app = express();
+
+app.use(express.json());
 
 // Porta onde o servidor vai escutar. Usa a variável de ambiente PORT, caso contrário, usa 3000.
 const PORTA = Number(process.env.PORT) || 3000;
@@ -30,6 +33,7 @@ app.use(express.json());
 
 // app.use("/caminho", router) coloca todas as rotas do router sob esse prefixo.
 app.use("/dashboard", dashboardRoutes);
+app.use(cadastroDemandaRouter);
 
 // Tratamento de rota inexistente (404)
 

@@ -1,0 +1,57 @@
+/* Autor: Matheus Augusto Papa Batista */
+import { Router, Request, Response } from "express";
+import { usuarios } from "../data/dados";
+
+const router = Router();
+
+router.post("/login", (req:Request, res:Response) => {
+    const {email, senha} = req.body;
+
+    //verificando email e senha são strings e se eles existem
+    if(typeof email !== "string" || typeof senha !== "string" || !email.trim() || !senha) {
+        return res.status(400).json({erro: "Email e senha são obrigatórios"});
+    }
+
+    //achando usuário na lista de usuários temporaria, enquanto não tem banco de dados
+    const usuario = usuarios.find((u) => u.email === email.trim() && u.senha === senha);
+    //verificando ususário
+    if(!usuario) {
+        return res.status(401).json({erro: "Email ou senha inválidos"});
+    }
+    
+    return res.status(200).json({
+        id: usuario.id,
+        nome: usuario.nome,
+        email: usuario.email,
+        perfil: usuario.perfil
+    });
+});
+
+router.get("/usuarios", (req:Request, res:Response) => {
+    const lista = usuarios.map((u) => ({
+        id: u.id,
+        nome: u.nome,
+        email: u.email,
+        perfil: u.perfil
+    }));
+
+    return res.status(200).json(lista);
+});
+
+router.get("/usuarios/:id", (req:Request, res:Response) => {
+    const id_usuario = Number(req.params.id);
+    const usuario = usuarios.find((u) => u.id === id_usuario);
+
+    if(!usuario) {
+        return res.status(404).json({erro: "Usuário não encontrado"});
+    }
+
+    return res.status(200).json({
+        id: usuario.id,
+        nome: usuario.nome,
+        email: usuario.email,
+        perfil: usuario.perfil
+    })
+})
+
+export default router;

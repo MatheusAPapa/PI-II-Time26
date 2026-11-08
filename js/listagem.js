@@ -1,7 +1,7 @@
 /*Gabriela Tomie Mauri Tajima */
 
-// Lista de demandas 
-const listaDeDemandas = [
+// Dados de teste 
+const dadosProvisorios = [
     { id: 1, titulo: "Corrigir erro no Login", tipo: "Defeito", prioridade: "Crítica", status: "Aberta", projeto: "Portal Web", responsavel: "João Silva", dataCriacao: "10/08/2026", prazoFinalizacao: "15/09/2026" },
     { id: 2, titulo: "Documentação da API", tipo: "Documentação", prioridade: "Baixa", status: "Em andamento", projeto: "API Gateway", responsavel: "Maria Santos", dataCriacao: "08/08/2026", prazoFinalizacao: "22/10/2026" },
     { id: 3, titulo: "Criar relatório de vendas", tipo: "Tarefa", prioridade: "Média", status: "Aberta", projeto: "Dashboard BI", responsavel: "João Silva", dataCriacao: "12/08/2026", prazoFinalizacao: "30/09/2026" },
@@ -18,10 +18,55 @@ const selectStatus = document.querySelector("#selectStatus");
 const selectResponsavel = document.querySelector("#selectResponsavel");
 const btnLimpar = document.querySelector("#btnLimpar");
 
-// Assim que a página abre, mostra todas as demandas na tabela
+// Assim que a página abre, busca as demandas
 document.addEventListener("DOMContentLoaded", function () {
-    montarTabela(listaDeDemandas);
+    carregarDemandas();
 });
+
+// Busca a lista de demanda do servidor
+async function carregarDemandas(filtros = {}) {
+    try {
+        erroBusca.innerText = ""; // Limpa erros anteriores
+
+        // Converte o objeto de filtros em texto para enviar na URL
+        const params = new URLSearchParams(filtros).toString();
+        
+        // Faz a chamada HTTP GET para a API
+        const resposta = await fetch(`http://localhost:3000/demandas?${params}`);
+
+        // Trata erros de status HTTP retornados pela API 
+        if (!resposta.ok) {
+            const erroData = await resposta.json().catch(() => ({}));
+            throw new Error(erroData.mensagem || `Erro na API: status ${resposta.status}`);
+        }
+
+        // Pega a lista de demandas em JSON devolvida pela API
+        const demandas = await resposta.json();
+
+        // Chama a função para desenhar na tabela
+        montarTabela(demandas);
+
+    } catch (erro) {
+        // Se API estiver com problema, carrega dados provisórios 
+        let resultado = dadosProvisorios;
+
+        // Aplica o filtro local nos dados provisórios
+        if (filtros.busca) {
+            resultado = resultado.filter(item => 
+                item.titulo.toLowerCase().includes(filtros.busca.toLowerCase()) || 
+                String(item.id).includes(filtros.busca)
+            );
+        }
+        if (filtros.status) {
+            resultado = resultado.filter(item => item.status === filtros.status);
+        }
+        if (filtros.responsavel) {
+            resultado = resultado.filter(item => item.responsavel === filtros.responsavel);
+        }
+
+        montarTabela(resultado);
+    }
+}
 
 // Função para linhas na tabela HTML
 function montarTabela(dados) {
@@ -30,7 +75,7 @@ function montarTabela(dados) {
 
     corpoTabela.innerHTML = ""; // Limpa a tabela
 
-    if (dados.length === 0) {
+    if (!dados || dados.length === 0) {
         corpoTabela.innerHTML = `<tr><td colspan="10" style="text-align: center;">Nenhuma demanda encontrada.</td></tr>`;
         return;
     }
@@ -50,8 +95,9 @@ function montarTabela(dados) {
             <td>${item.dataCriacao}</td>
             <td>${item.prazoFinalizacao}</td>
             <td>
-                <button class="btn-ver">Ver</button>
-                <button class="btn-editar">Editar</button>
+                <!-- Redireciona para a tela de detalhes -->
+                <button class="btn-ver" onclick="window.location.href='detalhesDaDemanda.html?id=${item.id}'">Ver</button>
+                <button class="btn-editar" onclick="window.location.href='ed-demanda.html?id=${item.id}'">Editar</button>
             </td>
         `;
         corpoTabela.appendChild(linha);
@@ -64,7 +110,7 @@ btnBuscar.addEventListener("click", function () {
     // Limpar mensagens antigas de erro
     erroBusca.innerText = "";
 
-    const textoDigitado = campoBusca.value.trim().toLowerCase();
+    const textoDigitado = campoBusca.value.trim();
     const statusEscolhido = selectStatus.value;
     const responsavelEscolhido = selectResponsavel.value;
 
@@ -74,29 +120,13 @@ btnBuscar.addEventListener("click", function () {
         return; 
     }
 
-    // Filtra a lista com base no que foi preenchido 
-    let listaFiltrada = [];
+    const filtros = {};
+    if (textoDigitado) filtros.busca = textoDigitado;
+    if (statusEscolhido) filtros.status = statusEscolhido;
+    if (responsavelEscolhido) filtros.responsavel = responsavelEscolhido;
 
-    for (let i = 0; i < listaDeDemandas.length; i++) {
-        let item = listaDeDemandas[i];
-
-        // Se o campo de texto estiver vazio, aceita tudo. Se tiver texto, confere se o título ou id batem.
-        let combinaTexto = textoDigitado === "" || item.titulo.toLowerCase().includes(textoDigitado) || String(item.id).includes(textoDigitado);
-        
-        // Se o select de status estiver vazio, aceita tudo. Se tiver escolhido, confere se bate exatamente.
-        let combinaStatus = statusEscolhido === "" || item.status === statusEscolhido;
-        
-        // Se o select de responsável estiver vazio, aceita tudo. Se tiver escolhido, confere se bate.
-        let combinaResponsavel = responsavelEscolhido === "" || item.responsavel === responsavelEscolhido;
-
-        // Se passar em todas as condições ativas, guarda na lista
-        if (combinaTexto && combinaStatus && combinaResponsavel) {
-            listaFiltrada.push(item);
-        }
-    }
-
-    // Mostra na tela apenas os itens filtrados
-    montarTabela(listaFiltrada);
+    // Recarrega a tabela buscando os dados filtrados
+    carregarDemandas(filtros);
 });
 
 // Botão de limpar filtro
@@ -112,6 +142,6 @@ btnLimpar.addEventListener("click", function () {
     // Apaga a mensagem de erro
     erroBusca.innerText = "";
 
-    // Devolve todas as demandas para a tabela
-    montarTabela(listaDeDemandas);
+    // Chama para trazer todas as demandas
+    carregarDemandas();
 });

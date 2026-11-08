@@ -28,6 +28,7 @@ router.post("/login", (req:Request, res:Response) => {
 });
 
 router.get("/usuarios", (req:Request, res:Response) => {
+    //achando o usuário específico
     const lista = usuarios.map((u) => ({
         id: u.id,
         nome: u.nome,
@@ -39,9 +40,11 @@ router.get("/usuarios", (req:Request, res:Response) => {
 });
 
 router.get("/usuarios/:id", (req:Request, res:Response) => {
+    //achando o usuário
     const id_usuario = Number(req.params.id);
     const usuario = usuarios.find((u) => u.id === id_usuario);
 
+    //verificando se ele existe
     if(!usuario) {
         return res.status(404).json({erro: "Usuário não encontrado"});
     }

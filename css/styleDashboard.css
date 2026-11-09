@@ -344,6 +344,63 @@ a { color: inherit; }
   color: var(--alta);
 }
  
+/*Estados da tela (carregando, erro e lista vazia)*/
+
+/*Grupo no canto direito do cabeçalho: data da última atualização + botão de recarregar*/
+.topo-acoes {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/*Botão que busca os dados da API de novo*/
+.botao-atualizar {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--brand-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+
+.botao-atualizar:hover { background: var(--brand-tint); }
+
+/*Enquanto a requisição está em andamento o botão fica desativado*/
+.botao-atualizar:disabled {
+  opacity: .6;
+  cursor: default;
+}
+
+/*Faixa de aviso exibida quando a API falha. O seletor [hidden] garante que o aviso realmente suma enquanto o atributo hidden estiver no HTML (sem ele, o display:flex abaixo faria o aviso aparecer sempre)*/
+.aviso-erro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  background: #FCE9E9;
+  color: var(--critica);
+  border: 1px solid #F3C4C4;
+  border-radius: var(--radius-md);
+  padding: 14px 20px;
+  margin-bottom: 24px;
+  font-size: .9rem;
+}
+
+.aviso-erro[hidden] { display: none; }
+
+/*Enquanto carrega, o conteúdo fica levemente esmaecido*/
+.main.carregando { opacity: .65; transition: opacity .15s ease; }
+
+/*Mensagem exibida no lugar dos itens quando a lista está carregando, vazia ou indisponível*/
+.lista-demandas .lista-vazia {
+  color: var(--muted);
+  font-size: .9rem;
+}
+
 /*Acessibilidade*/
  
 /*Contorno visível ao navegar por teclado (Tab), para acessibilidade*/
@@ -382,4 +439,6 @@ a:focus-visible, button:focus-visible {
   .resumo-status { grid-template-columns: repeat(2, 1fr); }
  
   .grid-2 { grid-template-columns: 1fr; }
+
+  .topo { flex-wrap: wrap; align-items: flex-start; }
 }

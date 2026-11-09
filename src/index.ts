@@ -1,35 +1,47 @@
 /**
- Rafael Salazar Ahumada Comitre
+ Rafael Salazar Ahumada Comitre4
 
  Descrição:
-   Ponto de entrada do backend. Este arquivo:
-     1. cria o servidor Express;
-     2. registra as rotas de cada integrante;
-     3. padroniza as respostas de erro em JSON (404 e erros inesperados);
-     4. inicia o servidor em uma porta.
-
-  Códigos HTTP usados:
-   200 -> sucesso na consulta        201 -> registro criado
-   400 -> dados inválidos            401 -> credenciais inválidas
-   404 -> registro ou rota não encontrada
+ Ponto de entrada do backend. Este arquivo:
+ 1. cria o servidor Express;
+ 2. registra as rotas de cada integrante;
+ 3. padroniza as respostas de erro em JSON (404 e erros inesperados);
+ 4. inicia o servidor em uma porta.
+ 
+ Códigos HTTP usados:
+ 200 -> sucesso na consulta        201 -> registro criado
+ 400 -> dados inválidos            401 -> credenciais inválidas
+ 404 -> registro ou rota não encontrada
  */
 
+import "dotenv/config";
 import express, { NextFunction, Request, Response } from "express";
+import cors from "cors";
+import { initPool, getConn, closePool } from "./db";
+
 import dashboardRoutes from "./routes/dashboard.routes";
+import detalhesdemanda from "./routes/detalhesdemanda.routes";
+import cadastroDemandaRouter from "./routes/cadastroedição.routes";
+import loginRoutes from "./routes/login.routes";
+import demandasRoutes from "./routes/demandas.routes";
 
 // Cria a aplicação Express.
 const app = express();
+app.use(express.json());
+app.use(cors()); // Ensina o Express a ler o corpo (body) das requisições em JSON.
+iniciarServidor();
 
 // Porta onde o servidor vai escutar. Usa a variável de ambiente PORT, caso contrário, usa 3000.
 const PORTA = Number(process.env.PORT) || 3000;
-
-// Ensina o Express a ler o corpo (body) das requisições em JSON.
-app.use(express.json());
 
 // Rotas
 
 // app.use("/caminho", router) coloca todas as rotas do router sob esse prefixo.
 app.use("/dashboard", dashboardRoutes);
+app.use(detalhesdemanda);
+app.use(cadastroDemandaRouter);
+app.use(loginRoutes);
+app.use("/demandas", demandasRoutes);
 
 // Tratamento de rota inexistente (404)
 
@@ -49,7 +61,7 @@ app.use(
     err: Error & { status?: number },
     _req: Request,
     res: Response,
-    _next: NextFunction
+    _next: NextFunction,
   ) => {
     // Se o erro já traz um status, usa; senão, 500.
     const status = err.status ?? 500;
@@ -60,7 +72,7 @@ app.use(
         : "Erro interno do servidor.";
 
     res.status(status).json({ erro: mensagem });
-  }
+  },
 );
 
 // Inicialização do servidor
@@ -68,3 +80,28 @@ app.use(
 app.listen(PORTA, () => {
   console.log(`Servidor rodando em http://localhost:${PORTA}`);
 });
+
+async function iniciarServidor() {
+  try {
+    await initPool();
+    app.listen(PORTA, () => {
+      console.log(`Servidor ativo na porta ${PORTA}`);
+    });
+    process.on("SIGINT", encerrarServidor);
+    process.on("SIGTERM", encerrarServidor);
+  } catch (erro) {
+    console.error("Falha ao iniciar o servidor:", erro);
+    process.exit(1);
+  }
+}
+
+async function encerrarServidor() {
+  try {
+    await closePool();
+    console.log("Pool de conexões encerrado.");
+    process.exit(0);
+  } catch (erro) {
+    console.error("Falha ao encerrar o pool:", erro);
+    process.exit(1);
+  }
+}

@@ -48,7 +48,7 @@ export interface Projeto {
   nome: string;
 }
 
-/* Um usuário cadastrado. */
+/* Um usuário cadastrado (a senha existe só porque os dados são de teste). */
 export interface Usuario {
   id: number;
   nome: string;
@@ -68,7 +68,7 @@ export interface Demanda {
   projetoId: number;
   /* Id do usuário responsável. Pode ser null: o responsável é opcional. */
   responsavelId: number | null;
-  /* Data e hora de criação no formato ISO. */
+  /* Data e hora de criação no formato ISO . */
   dataCriacao: string;
   /* Data e hora da última atualização, também em ISO. */
   dataAtualizacao: string;

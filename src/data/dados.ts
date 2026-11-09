@@ -1,4 +1,3 @@
-
 // Rafael Salazar Ahumada Comitre
 
 import { Demanda, Projeto, Usuario } from "./tipo";

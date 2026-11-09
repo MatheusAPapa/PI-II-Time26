@@ -105,4 +105,14 @@ formulario.addEventListener("submit", function(evento) {
         mostrarErro(inputSenha, erroSenha, "A senha deve conter pelo menos 1 caractere especial('#', '@', '_', '!')!", "alert-danger");
         formValido = false;
     }
+
+    // Se o formulário está válido, tenta fazer login na API
+    if (formValido) {
+        autenticar(email, senha).then(function(sucesso) {
+            if (sucesso) {
+                // Login feito com sucesso: vai para o dashboard
+                window.location.href = "dashboard.html";
+            }
+        });
+    }
 });

@@ -1,3 +1,9 @@
+// Verifica se o usuário está logado antes de permitir edição de demanda
+const usuario = exigirLogin();
+if (!usuario) {
+  throw new Error("Usuário não logado");
+}
+
 const Demanda = document.querySelector("#corpoDemanda");
 
 const campoProjeto = document.querySelector("#projeto");

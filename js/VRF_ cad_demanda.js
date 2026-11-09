@@ -1,3 +1,9 @@
+// Verifica se o usuário está logado antes de permitir cadastro de demanda
+const usuario = exigirLogin();
+if (!usuario) {
+  throw new Error("Usuário não logado");
+}
+
 const Demanda = document.querySelector("#corpoDemanda");
 
 const campoProjeto = document.querySelector("#projeto");
@@ -113,26 +119,6 @@ else if (titulo.length < 2) {
     DemandaValido = false;
 }
 
-// Validação Data de início
-if (datai === "") {
-    mostrarErro(
-        campoDataInicio,
-        erroDataInicio,
-        "A data de início é obrigatória"
-    );
-    DemandaValido = false;
-}
-
-// Validação Prazo
-if (prazo === "") {
-    mostrarErro(
-        campoPrazo,
-        erroPrazo,
-        "O prazo de finalização é obrigatório"
-    );
-    DemandaValido = false;
-}
-
 // Validação Descrição
 if (descricao === "") {
     mostrarErro(
@@ -147,16 +133,6 @@ else if (descricao.length < 5) {
         campoDescricao,
         erroDescricao,
         "A descrição deve possuir mais de 5 caracteres"
-    );
-    DemandaValido = false;
-}
-
-// Validação Responsável
-if (responsavel === "") {
-    mostrarErro(
-        campoResponsavel,
-        erroResponsavel,
-        "O responsável é obrigatório"
     );
     DemandaValido = false;
 }

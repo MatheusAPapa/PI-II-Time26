@@ -2,12 +2,19 @@
 
 /*
   O que este arquivo faz, em 3 passos:
-    1. Pede os dados à API (GET /dashboard) quando a página abre.
-    2. Preenche a tela com a resposta (totais, barras e listas).
-    3. Se a API falhar, mostra uma mensagem de erro NA TELA.
+    1. Verifica se o usuário está logado (exigirLogin).
+    2. Pede os dados à API (GET /dashboard) quando a página abre.
+    3. Preenche a tela com a resposta (totais, barras e listas).
 */
 
 "use strict";
+
+// Verifica se o usuário está logado antes de carregar anything
+const usuario = exigirLogin();
+if (!usuario) {
+  // exigirLogin já redireciona, mas por segurança para a execução aqui:
+  throw new Error("Usuário não logado");
+}
 
 const MS_POR_DIA = 1000 * 60 * 60 * 24; // milissegundos em um dia
 
@@ -180,7 +187,11 @@ async function carregarDashboard() {
 
   try {
     // A tela é servida pelo mesmo servidor da API, então basta o caminho "/dashboard"
-    const resposta = await fetch("/dashboard");
+    const resposta = await fetch("/dashboard", {
+        headers: {
+            "x-usuario-id": usuario ? usuario.id : ""
+        }
+    });
     // Se a resposta não for JSON, usamos um objeto vazio em vez de quebrar
     const dados = await resposta.json().catch(() => ({}));
 

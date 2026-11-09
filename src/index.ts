@@ -14,6 +14,7 @@
  404 -> registro ou rota não encontrada
  */
 
+import "dotenv/config";
 import express, { NextFunction, Request, Response } from "express";
 import dashboardRoutes from "./routes/dashboard.routes";
 import detalhesdemanda from "./routes/detalhesdemanda.routes";

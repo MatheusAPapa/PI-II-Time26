@@ -1,147 +1,142 @@
-/*Gabriela Tomie Mauri Tajima */
+/* Gabriela Tomie Mauri Tajima*/
 
-// Dados de teste 
-const dadosProvisorios = [
-    { id: 1, titulo: "Corrigir erro no Login", tipo: "Defeito", prioridade: "Crítica", status: "Aberta", projeto: "Portal Web", responsavel: "João Silva", dataCriacao: "10/08/2026", prazoFinalizacao: "15/09/2026" },
-    { id: 2, titulo: "Documentação da API", tipo: "Documentação", prioridade: "Baixa", status: "Em andamento", projeto: "API Gateway", responsavel: "Maria Santos", dataCriacao: "08/08/2026", prazoFinalizacao: "22/10/2026" },
-    { id: 3, titulo: "Criar relatório de vendas", tipo: "Tarefa", prioridade: "Média", status: "Aberta", projeto: "Dashboard BI", responsavel: "João Silva", dataCriacao: "12/08/2026", prazoFinalizacao: "30/09/2026" },
-    { id: 4, titulo: "Ajustar layout do menu", tipo: "Melhoria", prioridade: "Alta", status: "Concluída", projeto: "Portal Web", responsavel: "Ana Souza", dataCriacao: "01/08/2026", prazoFinalizacao: "10/08/2026" },
-    { id: 5, titulo: "Configurar banco de dados", tipo: "Tarefa", prioridade: "Crítica", status: "Em andamento", projeto: "API Gateway", responsavel: "Carlos Lima", dataCriacao: "05/08/2026", prazoFinalizacao: "20/08/2026" }
-];
+// Ajuste API
+const API_URL = "http://localhost:3000";
+const PARAMS = { busca: "busca", status: "status", responsavel: "responsavel", ordenar: "ordenar" };
 
-// Seleciona os elementos do HTML
-const campoBusca = document.querySelector("#campoBusca");
-const btnBuscar = document.querySelector("#btnBuscar");
-const erroBusca = document.querySelector("#erroBusca");
+// Evita que texto vindo do banco seja interpretado como HTML
+function escapar(valor) {
+    return String(valor ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
 
-const selectStatus = document.querySelector("#selectStatus");
-const selectResponsavel = document.querySelector("#selectResponsavel");
-const btnLimpar = document.querySelector("#btnLimpar");
+// Converte datas 
+function formatarData(valor) {
+    if (!valor) return "";
+    const m = String(valor).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : String(valor);
+}
 
-// Assim que a página abre, busca as demandas
 document.addEventListener("DOMContentLoaded", function () {
+    const campoBusca = document.querySelector("#campoBusca");
+    const btnBuscar = document.querySelector("#btnBuscar");
+    const erroBusca = document.querySelector("#erroBusca");
+    const selectStatus = document.querySelector("#selectStatus");
+    const selectResponsavel = document.querySelector("#selectResponsavel");
+    const selectOrdenar = document.querySelector("#selectOrdenar");
+    const btnLimpar = document.querySelector("#btnLimpar");
+    const btnNovaDemanda = document.querySelector("#btnNovaDemanda");
+    const corpoTabela = document.querySelector("#corpoTabela");
+
+    // Ao abrir a página, carrega todas as demandas do banco
     carregarDemandas();
-});
 
-// Busca a lista de demanda do servidor
-async function carregarDemandas(filtros = {}) {
-    try {
-        erroBusca.innerText = ""; // Limpa erros anteriores
-
-        // Converte o objeto de filtros em texto para enviar na URL
-        const params = new URLSearchParams(filtros).toString();
-        
-        // Faz a chamada HTTP GET para a API
-        const resposta = await fetch(`http://localhost:3000/demandas?${params}`);
-
-        // Trata erros de status HTTP retornados pela API 
-        if (!resposta.ok) {
-            const erroData = await resposta.json().catch(() => ({}));
-            throw new Error(erroData.mensagem || `Erro na API: status ${resposta.status}`);
-        }
-
-        // Pega a lista de demandas em JSON devolvida pela API
-        const demandas = await resposta.json();
-
-        // Chama a função para desenhar na tabela
-        montarTabela(demandas);
-
-    } catch (erro) {
-        // Se API estiver com problema, carrega dados provisórios 
-        let resultado = dadosProvisorios;
-
-        // Aplica o filtro local nos dados provisórios
-        if (filtros.busca) {
-            resultado = resultado.filter(item => 
-                item.titulo.toLowerCase().includes(filtros.busca.toLowerCase()) || 
-                String(item.id).includes(filtros.busca)
-            );
-        }
-        if (filtros.status) {
-            resultado = resultado.filter(item => item.status === filtros.status);
-        }
-        if (filtros.responsavel) {
-            resultado = resultado.filter(item => item.responsavel === filtros.responsavel);
-        }
-
-        montarTabela(resultado);
-    }
-}
-
-// Função para linhas na tabela HTML
-function montarTabela(dados) {
-    const corpoTabela = document.querySelector("tbody");
-    if (!corpoTabela) return;
-
-    corpoTabela.innerHTML = ""; // Limpa a tabela
-
-    if (!dados || dados.length === 0) {
-        corpoTabela.innerHTML = `<tr><td colspan="10" style="text-align: center;">Nenhuma demanda encontrada.</td></tr>`;
-        return;
+    if (btnNovaDemanda) {
+        btnNovaDemanda.addEventListener("click", function () {
+            window.location.href = "cad-demanda.html";
+        });
     }
 
-    for (let i = 0; i < dados.length; i++) {
-        let item = dados[i];
-        let linha = document.createElement("tr");
+    if (btnBuscar) btnBuscar.addEventListener("click", carregarDemandas);
 
-        linha.innerHTML = `
-            <td>00${item.id}</td>
-            <td>${item.titulo}</td>
-            <td>${item.tipo}</td>
-            <td>${item.prioridade}</td>
-            <td>${item.status}</td>
-            <td>${item.projeto}</td>
-            <td>${item.responsavel}</td>
-            <td>${item.dataCriacao}</td>
-            <td>${item.prazoFinalizacao}</td>
-            <td>
-                <!-- Redireciona para a tela de detalhes -->
-                <button class="btn-ver" onclick="window.location.href='detalhesDaDemanda.html?id=${item.id}'">Ver</button>
-                <button class="btn-editar" onclick="window.location.href='ed-demanda.html?id=${item.id}'">Editar</button>
-            </td>
-        `;
-        corpoTabela.appendChild(linha);
-    }
-}
-
-// Botão buscar / filtrar
-btnBuscar.addEventListener("click", function () {
-    
-    // Limpar mensagens antigas de erro
-    erroBusca.innerText = "";
-
-    const textoDigitado = campoBusca.value.trim();
-    const statusEscolhido = selectStatus.value;
-    const responsavelEscolhido = selectResponsavel.value;
-
-    // Verifica oq a pessoa digitou
-    if (textoDigitado !== "" && textoDigitado.length < 3) {
-        erroBusca.innerText = "A busca deve ter pelo menos 3 caracteres.";
-        return; 
+    if (campoBusca) {
+        campoBusca.addEventListener("keyup", function (e) {
+            if (e.key === "Enter") carregarDemandas();
+        });
     }
 
-    const filtros = {};
-    if (textoDigitado) filtros.busca = textoDigitado;
-    if (statusEscolhido) filtros.status = statusEscolhido;
-    if (responsavelEscolhido) filtros.responsavel = responsavelEscolhido;
+    // Filtros se aplicam assim que o usuário escolhe uma opção
+    [selectStatus, selectResponsavel, selectOrdenar].forEach(function (sel) {
+        if (sel) sel.addEventListener("change", carregarDemandas);
+    });
 
-    // Recarrega a tabela buscando os dados filtrados
-    carregarDemandas(filtros);
-});
+    if (btnLimpar) {
+        btnLimpar.addEventListener("click", function () {
+            if (campoBusca) campoBusca.value = "";
+            if (selectStatus) selectStatus.value = "";
+            if (selectResponsavel) selectResponsavel.value = "";
+            if (selectOrdenar) selectOrdenar.value = "";
+            carregarDemandas(); // volta a mostrar todas as demandas
+        });
+    }
 
-// Botão de limpar filtro
-btnLimpar.addEventListener("click", function () {
-    
-    // Esvazia o campo de texto
-    campoBusca.value = "";
-    
-    // Volta as caixas de filtro para o padrão
-    selectStatus.value = "";
-    selectResponsavel.value = "";
-    
-    // Apaga a mensagem de erro
-    erroBusca.innerText = "";
+    // Monta a requisição, chama a API e desenha a tabela
+    async function carregarDemandas() {
+        mostrarErro("");
 
-    // Chama para trazer todas as demandas
-    carregarDemandas();
+        const texto = campoBusca ? campoBusca.value.trim() : "";
+        const ehNumero = /^\d+$/.test(texto);
+
+        // Busca por texto precisa de 3+ caracteres 
+        if (texto !== "" && !ehNumero && texto.length < 3) {
+            mostrarErro("A busca deve ter pelo menos 3 caracteres.");
+            return;
+        }
+
+        // Só envia à API os filtros que foram preenchidos
+        const params = new URLSearchParams();
+        if (texto) params.set(PARAMS.busca, texto);
+        if (selectStatus && selectStatus.value) params.set(PARAMS.status, selectStatus.value);
+        if (selectResponsavel && selectResponsavel.value) params.set(PARAMS.responsavel, selectResponsavel.value);
+        if (selectOrdenar && selectOrdenar.value) params.set(PARAMS.ordenar, selectOrdenar.value);
+
+        const url = `${API_URL}/demandas` + (params.toString() ? `?${params}` : "");
+
+        try {
+            const resposta = await fetch(url);
+
+            if (!resposta.ok) {
+                // Mostra na tela a mensagem de erro devolvida pela API 
+                let mensagem = `Erro ${resposta.status} ao buscar as demandas.`;
+                try {
+                    const corpo = await resposta.json();
+                    mensagem = corpo.mensagem || corpo.erro || corpo.message || mensagem;
+                } catch (e) { /* resposta sem JSON: mantém a mensagem padrão */ }
+                mostrarErro(mensagem);
+                montarTabela([]);
+                return;
+            }
+
+            const corpo = await resposta.json();
+            // Aceita uma lista direta 
+            const lista = Array.isArray(corpo) ? corpo : (corpo.demandas || corpo.dados || []);
+            montarTabela(lista);
+        } catch (e) {
+            mostrarErro("Não foi possível conectar à API. Verifique se o servidor está rodando.");
+            montarTabela([]);
+        }
+    }
+
+    function mostrarErro(mensagem) {
+        if (erroBusca) erroBusca.innerText = mensagem;
+    }
+
+    function montarTabela(dados) {
+        if (!corpoTabela) return;
+        corpoTabela.innerHTML = "";
+
+        if (!dados || dados.length === 0) {
+            corpoTabela.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 15px;">Nenhuma demanda encontrada.</td></tr>`;
+            return;
+        }
+
+        dados.forEach(function (item) {
+            const linha = document.createElement("tr");
+            linha.innerHTML = `
+                <td>${String(item.id).padStart(3, "0")}</td>
+                <td>${escapar(item.titulo)}</td>
+                <td>${escapar(item.tipo)}</td>
+                <td>${escapar(item.prioridade)}</td>
+                <td>${escapar(item.status)}</td>
+                <td>${escapar(item.projeto)}</td>
+                <td>${escapar(item.responsavel)}</td>
+                <td>${formatarData(item.dataCriacao)}</td>
+                <td>${formatarData(item.prazoFinalizacao)}</td>
+                <td>
+                    <button type="button" class="btn btn-acao" onclick="window.location.href='detalhesDaDemanda.html?id=${encodeURIComponent(item.id)}'">Ver</button>
+                    <button type="button" class="btn btn-acao" onclick="window.location.href='ed-demanda.html?id=${encodeURIComponent(item.id)}'">Editar</button>
+                </td>
+            `;
+            corpoTabela.appendChild(linha);
+        });
+    }
 });

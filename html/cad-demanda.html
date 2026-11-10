@@ -8,6 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cadastro Demanda</title>
     <link rel="stylesheet" href="../css/styleCad-Demanda.css">
+    <script src="../js/auth.js"></script>
     <script src="../js/VRF_ cad_demanda.js" defer></script>
 </head>
 <body>
@@ -20,11 +21,14 @@
 
 <form id="corpoDemanda">
 
+    <!-- Mensagens gerais devolvidas pela API (400, 401, 403, 500) -->
+    <p id="erroGeral" class="erro-geral" role="alert"></p>
+
     <div class="campo">
         <label>Projeto <span class="obrigatorio">*</span></label>
+        <!-- As opções são carregadas do banco pela função carregarProjetos() -->
         <select id="projeto">
             <option value="">Selecione um projeto</option>
-            <option value="Desenvolvimento (DEV)">Desenvolvimento (DEV)</option>
         </select>
         <span id="erroProjeto"></span>
     </div>
@@ -67,13 +71,9 @@
 
     <div class="campo">
         <label>Responsável</label>
+        <!-- As opções são carregadas do banco pela função carregarResponsaveis() -->
         <select id="responsavel">
             <option value="">Selecione o responsável</option>
-            <option value="Matheus">Matheus</option>
-            <option value="Luis">Luis</option>
-            <option value="Gabriela">Gabriela</option>
-            <option value="Daniel">Daniel</option>
-            <option value="Rafael">Rafael</option>
         </select>
         <span id="erroResponsavel"></span>
     </div>

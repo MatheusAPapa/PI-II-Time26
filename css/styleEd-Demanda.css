@@ -142,3 +142,15 @@ body {
 #rodapeDemanda .salvar:active {
     transform: scale(0.98);
 }
+
+/* Mensagem geral de erro devolvida pela API */
+#erroGeral {
+    color: #c00;
+    font-size: 14px;
+    font-weight: bold;
+    margin: 0 0 12px;
+}
+
+#erroGeral:empty {
+    display: none;
+}

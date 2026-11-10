@@ -20,7 +20,7 @@ export async function initPool() {
 }
 
 export async function getConn() {
-    return oracledb.getPool(). getConnection();
+    return oracledb.getPool().getConnection();
 }
 
 

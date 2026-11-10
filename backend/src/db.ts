@@ -1,6 +1,5 @@
 import oracledb from "oracledb";
 import "dotenv/config";
-import { error } from "node:console";
 
 const { ORACLE_HOST, ORACLE_PORT, ORACLE_SERVICE, ORACLE_USER, ORACLE_PASSWORD } = process.env; //pega os dados do bd da env
 

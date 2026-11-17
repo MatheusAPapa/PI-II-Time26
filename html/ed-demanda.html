@@ -1,108 +1,239 @@
-<!-- Luis Gustavo Fortunato Filho -->
+<!--Luis Gustavo Fortunato Filho-->
 
 <!DOCTYPE html>
-
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edição Demanda</title>
-    <link rel="stylesheet" href="../css/styleEd-Demanda.css">
+    <title>Edição de Demanda</title>
+    <link rel="stylesheet" href="../css/styleBase.css?v=1">
+    <link rel="stylesheet" href="../css/styleEd-Demanda.css?v=1">
     <script src="../js/auth.js"></script>
     <script src="../js/VRF_ ed_demanda.js" defer></script>
 </head>
 <body>
+    <div class="app">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <span class="brand-mark">D</span>
+                <span>Demandas</span>
+            </div>
+            <nav class="nav">
+                <a class="nav-item" href="dashboard.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                    Visão Geral
+                </a>
+                <a class="nav-item" href="listagem.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>
+                    Demandas
+                </a>
+                <a class="nav-item" href="cad-demanda.html" id="navCadastroEdicao">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>
+                    Cadastro
+                </a>
+                <button class="nav-item btn-sair" onclick="deslogar()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4l5 5v11H5v2zM16 19l5-5-5-5"/></svg>
+                    Sair
+                </button>
+            </nav>
+        </aside>
 
-<div id="caixaDemanda">
+        <!-- Conteúdo principal -->
+        <main class="main">
+            <div class="topo">
+                <div>
+                    <h1>Editar Demanda</h1>
+                    <p>Altere os dados da demanda selecionada.</p>
+                </div>
+            </div>
 
-```
-<div id="cabecalhoDemanda">
-    <h1>Editar Demanda</h1>
-    <button type="button" id="statusDemanda">Em Andamento</button>
-</div>
+            <div id="mensagemBloqueioEdicao" style="display:none; padding: 1rem; background: #ffe5e5; border: 1px solid #ff0000; color: #ff0000; border-radius: var(--radius-md); margin-bottom: 1rem;">
+                <strong>Acesso negado:</strong> você não tem permissão para editar esta demanda.
+            </div>
 
-<form id="corpoDemanda">
+            <div id="caixaDemanda">
+                <form id="corpoDemanda">
+                    <div class="campo">
+                        <label>Projeto <span class="obrigatorio">*</span></label>
+                        <select id="projeto">
+                            <option value="">Carregando projetos...</option>
+                        </select>
+                        <span id="erroProjeto"></span>
+                    </div>
 
-    <div class="campo">
-        <label>Projeto <span class="obrigatorio">*</span></label>
-        <select id="projeto">
-            <option value="">Selecione um projeto</option>
-            <option value="Desenvolvimento (DEV)">Desenvolvimento (DEV)</option>
-        </select>
-        <span id="erroProjeto"></span>
+                    <div class="campo">
+                        <label>Tipo da demanda <span class="obrigatorio">*</span></label>
+                        <select id="tipoDemanda">
+                            <option value="">Selecione o tipo</option>
+                            <option value="Tarefa">Tarefa</option>
+                            <option value="Defeito">Defeito</option>
+                            <option value="Melhoria">Melhoria</option>
+                            <option value="Documentação">Documentação</option>
+                        </select>
+                        <span id="erroTipoDemanda"></span>
+                    </div>
+
+                    <div class="campo full">
+                        <label>Título <span class="obrigatorio">*</span></label>
+                        <input type="text" id="titulo" placeholder="Resumo da demanda">
+                        <span id="erroTitulo"></span>
+                    </div>
+
+                    <div class="campo">
+                        <label>Data de início</label>
+                        <input type="date" id="datai">
+                        <span id="erroDatai"></span>
+                    </div>
+
+                    <div class="campo">
+                        <label>Prazo de finalização</label>
+                        <input type="date" id="prazo">
+                        <span id="erroPrazo"></span>
+                    </div>
+
+                    <div class="campo full">
+                        <label>Descrição</label>
+                        <textarea id="descricao" placeholder="Descreva a demanda com detalhes..."></textarea>
+                        <span id="erroDescricao"></span>
+                    </div>
+
+                    <div class="campo">
+                        <label>Responsável</label>
+                        <select id="responsavel">
+                            <option value="">Selecione o responsável</option>
+                        </select>
+                        <span id="erroResponsavel"></span>
+                    </div>
+
+                    <div class="campo">
+                        <label>Prioridade</label>
+                        <select id="prioridade">
+                            <option value="">Selecione a prioridade</option>
+                            <option value="Baixa">Baixa</option>
+                            <option value="Média">Média</option>
+                            <option value="Alta">Alta</option>
+                            <option value="Crítica">Crítica</option>
+                        </select>
+                        <span id="erroPrioridade"></span>
+                    </div>
+                    <div class="campo">
+                        <label>Status</label>
+                        <select id="statusDemanda">
+                            <option value="Aberta">Aberta</option>
+                            <option value="Em andamento">Em andamento</option>
+                            <option value="Em revisão">Em revisão</option>
+                            <option value="Concluída">Concluída</option>
+                            <option value="Cancelada">Cancelada</option>
+                        </select>
+                        <span id="erroStatus"></span>
+                    </div>
+                    <div id="rodapeDemanda">
+                        <button type="button" class="cancelarDemanda">Cancelar demanda</button>
+                        <button type="button" class="fechar">Fechar</button>
+                        <button type="submit" class="salvar">Salvar alterações</button>
+                    </div>
+                </form>
+            </div>
+        </main>
     </div>
 
-    <div class="campo">
-        <label>Tipo da demanda <span class="obrigatorio">*</span></label>
-        <select id="tipoDemanda">
-            <option value="">Selecione o tipo</option>
-            <option value="Tarefa">Tarefa</option>
-            <option value="Defeito">Defeito</option>
-            <option value="Melhoria">Melhoria</option>
-            <option value="Documentação">Documentação</option>
-        </select>
-        <span id="erroTipoDemanda"></span>
-    </div>
+    <script>
+      // Verifica permissão de edição com base no parâmetro ?id= da URL
+      const params = new URLSearchParams(window.location.search);
+      const demandaId = params.get("id");
+      const usuarioEd = exigirLogin();
+      if (!usuarioEd) {
+        // exigirLogin já redireciona
+      } else {
+        // Carrega projetos para o select
+        const selectProjeto = document.getElementById("projeto");
+        fetch("http://localhost:3000/projetos", {
+          headers: headersApi(),
+        })
+          .then(async (res) => {
+            if (!res.ok) {
+              selectProjeto.innerHTML = '<option value="">Erro ao carregar projetos</option>';
+              return;
+            }
+            const projetos = await res.json();
+            selectProjeto.innerHTML = '<option value="">Selecione um projeto</option>';
+            projetos.forEach((p) => {
+              const opt = document.createElement("option");
+              opt.value = p.id;
+              opt.textContent = p.nome;
+              selectProjeto.appendChild(opt);
+            });
+          })
+          .catch(() => {
+            selectProjeto.innerHTML = '<option value="">Erro ao carregar projetos</option>';
+          });
 
-    <div class="campo full">
-        <label>Título <span class="obrigatorio">*</span></label>
-        <input type="text" id="titulo" placeholder="Resumo da demanda">
-        <span id="erroTitulo"></span>
-    </div>
+        // Carrega responsáveis da API para preencher o select
+        const selectResponsavel = document.getElementById("responsavel");
+        fetch("http://localhost:3000/usuarios", {
+          headers: headersApi(),
+        })
+          .then(async (res) => {
+            if (!res.ok) {
+              selectResponsavel.innerHTML = '<option value="">Erro ao carregar responsáveis</option>';
+              return;
+            }
+            const usuarios = await res.json();
+            usuarios.forEach((u) => {
+              const opt = document.createElement("option");
+              opt.value = u.id;
+              opt.textContent = u.nome;
+              selectResponsavel.appendChild(opt);
+            });
+          })
+          .catch(() => {
+            selectResponsavel.innerHTML = '<option value="">Erro ao carregar responsáveis</option>';
+          });
 
-    <div class="campo">
-        <label>Data de início</label>
-        <input type="date" id="datai">
-        <span id="erroDatai"></span>
-    </div>
+        // Busca a demanda para pré-preencher o formulário e verificar permissão
+        fetch(`http://localhost:3000/demandas/${demandaId}`, {
+          headers: headersApi(),
+        })
+          .then(async (res) => {
+            if (!res.ok) {
+              document.getElementById("mensagemBloqueioEdicao").style.display = "block";
+              document.getElementById("corpoDemanda").style.display = "none";
+              document.querySelector("#rodapeDemanda").style.display = "none";
+              return;
+            }
+            const d = await res.json();
+            const responsavelId = d.responsavelId ?? d.RESPONSAVEL_ID;
 
-    <div class="campo">
-        <label>Prazo de finalização</label>
-        <input type="date" id="prazo">
-        <span id="erroPrazo"></span>
-    </div>
+            // Pré-preenche os campos com os dados da demanda
+            document.getElementById("titulo").value = d.titulo || "";
+            document.getElementById("descricao").value = d.descricao || "";
+            document.getElementById("projeto").value = d.projetoId ?? d.PROJETO_ID ?? "";
+            document.getElementById("tipoDemanda").value = d.tipo || d.TIPO || "";
+            document.getElementById("prioridade").value = d.prioridade ?? d.PRIORIDADE || "";
+            document.getElementById("prazo").value = d.prazo ? String(d.prazo).split("T")[0] : "";
+            document.getElementById("responsavel").value = d.responsavelId ?? d.RESPONSAVEL_ID ?? "";
 
-    <div class="campo full">
-        <label>Descrição</label>
-        <textarea id="descricao" placeholder="Descreva a demanda com detalhes..."></textarea>
-        <span id="erroDescricao"></span>
-    </div>
-
-    <div class="campo">
-        <label>Responsável</label>
-        <select id="responsavel">
-            <option value="">Selecione o responsável</option>
-            <option value="Matheus">Matheus</option>
-            <option value="Luis">Luis</option>
-            <option value="Gabriela">Gabriela</option>
-            <option value="Daniel">Daniel</option>
-            <option value="Rafael">Rafael</option>
-        </select>
-        <span id="erroResponsavel"></span>
-    </div>
-
-    <div class="campo">
-        <label>Prioridade</label>
-        <select id="prioridade">
-            <option value="">Selecione a prioridade</option>
-            <option value="Baixa">Baixa</option>
-            <option value="Média">Média</option>
-            <option value="Alta">Alta</option>
-            <option value="Crítica">Crítica</option>
-        </select>
-        <span id="erroPrioridade"></span>
-    </div>
-    <div id="rodapeDemanda">
-        <button type="button" class="cancelarDemanda">Cancelar demanda</button>
-        <button type="button" class="fechar">Fechar</button>
-        <button type="submit" class="salvar">Salvar alterações</button>
-    </div>
-</form>
-
-
-
-
-</div>
-
+            if (!podeEditarDemanda(responsavelId)) {
+              document.getElementById("mensagemBloqueioEdicao").style.display = "block";
+              document.getElementById("corpoDemanda").style.display = "none";
+              document.querySelector("#rodapeDemanda").style.display = "none";
+            } else {
+              // Se for Membro, só pode editar o campo status
+              if (usuarioEd.perfil === "Membro da Equipe") {
+                document.querySelectorAll("#corpoDemanda input, #corpoDemanda select, #corpoDemanda textarea").forEach((el) => {
+                  el.disabled = true;
+                });
+                // Habilita apenas o select de status se existir
+                const statusSelect = document.getElementById("statusDemanda");
+                if (statusSelect) statusSelect.disabled = false;
+              }
+            }
+          })
+          .catch(() => {
+            // Em caso de erro, permite tentar (o backend vai validar de qualquer forma)
+          });
+      }
+    </script>
 </body>
 </html>

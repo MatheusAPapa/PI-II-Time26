@@ -1,8 +1,18 @@
+// Luis Gustavo Fortunato Filho
 // Verifica se o usuário está logado antes de permitir cadastro de demanda
 const usuario = exigirLogin();
 if (!usuario) {
   throw new Error("Usuário não logado");
 }
+
+// Somente Administrador e Líder de Projeto podem cadastrar demandas
+if (!podeCadastrarDemanda()) {
+  alert("Você não tem permissão para cadastrar demandas.");
+  window.location.href = "dashboard.html";
+  throw new Error("Permissão negada");
+}
+
+const API_BASE = "http://localhost:3000";
 
 const Demanda = document.querySelector("#corpoDemanda");
 
@@ -65,7 +75,6 @@ mensagensDeErro.forEach(function (elementoErro) {
 }
 
 Demanda.addEventListener("submit", function (event) {
-
 
 event.preventDefault();
 limparErros();
@@ -148,8 +157,39 @@ if (prioridade === "") {
 }
 
 if (DemandaValido) {
-    alert("Demanda cadastrada com sucesso!");
-}
+    // Envia para a API com o cabeçalho de autenticação
+    const corpo = {
+        titulo,
+        descricao,
+        tipo: tipoDemanda,
+        prioridade,
+        projetoId: Number(projeto),
+        responsavelId: responsavel ? Number(responsavel) : null,
+        prazo: prazo || null,
+    };
 
-
+    fetch(`${API_BASE}/demandas`, {
+        method: "POST",
+        headers: headersApi(),
+        body: JSON.stringify(corpo),
+    })
+        .then(async (resposta) => {
+            if (resposta.ok) {
+                const dados = await resposta.json();
+                alert("Demanda cadastrada com sucesso!");
+                Demanda.reset();
+                if (document.getElementById("criarOutra").checked) {
+                    // permanece na mesma tela
+                } else {
+                    window.location.href = "listagem.html";
+                }
+            } else {
+                const erro = await resposta.json().catch(() => ({}));
+                alert("Erro ao cadastrar demanda: " + (erro.erro || erro.mensagem || `Status ${resposta.status}`));
+            }
+        })
+        .catch((erro) => {
+            console.error("Erro ao cadastrar demanda:", erro);
+            alert("Não foi possível conectar ao servidor. Verifique se a API está em execução.");
+        });
 });

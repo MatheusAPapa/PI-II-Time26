@@ -1,8 +1,15 @@
+// Luis Gustavo Fortunato Filho
 // Verifica se o usuário está logado antes de permitir edição de demanda
 const usuario = exigirLogin();
 if (!usuario) {
   throw new Error("Usuário não logado");
 }
+
+const API_BASE = "http://localhost:3000";
+
+// Lê o ID da demanda da URL (?id=X)
+const params = new URLSearchParams(window.location.search);
+const demandaId = params.get("id");
 
 const Demanda = document.querySelector("#corpoDemanda");
 
@@ -14,6 +21,7 @@ const campoPrazo = document.querySelector("#prazo");
 const campoDescricao = document.querySelector("#descricao");
 const campoResponsavel = document.querySelector("#responsavel");
 const campoPrioridade = document.querySelector("#prioridade");
+const btnStatus = document.getElementById("statusDemanda");
 
 const erroProjeto = document.querySelector("#erroProjeto");
 const erroTipoDaDemanda = document.querySelector("#erroTipoDemanda");
@@ -64,8 +72,38 @@ mensagensDeErro.forEach(function (elementoErro) {
 
 }
 
-Demanda.addEventListener("submit", function (event) {
+// Se for Membro da Equipe, só pode alterar o status (todos os outros campos desabilitados)
+if (usuario.perfil === "Membro da Equipe") {
+  document.querySelectorAll("#corpoDemanda input, #corpoDemanda select, #corpoDemanda textarea").forEach((el) => {
+    if (el.id !== "statusDemanda") el.disabled = true;
+  });
+}
 
+// Busca os dados atuais da demanda para preencher o formulário
+async function carregarDemanda() {
+  try {
+    const resposta = await fetch(`${API_BASE}/demandas/${demandaId}`, {
+      headers: headersApi(),
+    });
+    if (resposta.ok) {
+      const d = await resposta.json();
+      campoTitulo.value = d.titulo || "";
+      campoDescricao.value = d.descricao || "";
+      campoProjeto.value = d.projetoId || "";
+      campoTipoDaDemanda.value = d.tipo || "";
+      campoPrioridade.value = d.prioridade || "";
+      campoPrazo.value = d.prazo ? d.prazo.split("T")[0] : "";
+      campoResponsavel.value = d.responsavelId || "";
+      if (btnStatus) btnStatus.value = d.status || "";
+    }
+  } catch (erro) {
+    console.error("Erro ao carregar demanda:", erro);
+  }
+}
+
+carregarDemanda();
+
+Demanda.addEventListener("submit", function (event) {
 
 event.preventDefault();
 limparErros();
@@ -79,108 +117,46 @@ const descricao = campoDescricao.value.trim();
 const responsavel = campoResponsavel.value;
 const prioridade = campoPrioridade.value;
 
-let DemandaValido = true;
-
-// Validação campo Projeto
-if (projeto === "") {
-    mostrarErro(
-        campoProjeto,
-        erroProjeto,
-        "O projeto é obrigatório"
-    );
-    DemandaValido = false;
+// Se for Membro, só pode enviar o campo status
+let corpo;
+if (usuario.perfil === "Membro da Equipe") {
+  corpo = {
+    status: btnStatus ? btnStatus.value.trim() : "",
+  };
+} else {
+  corpo = {
+    titulo,
+    descricao,
+    tipo: tipoDemanda,
+    prioridade,
+    projetoId: projeto ? Number(projeto) : undefined,
+    responsavelId: responsavel ? Number(responsavel) : null,
+    prazo: prazo || null,
+    status: btnStatus ? btnStatus.value.trim() : undefined,
+  };
 }
 
-// Validação campo Tipo de demanda
-if (tipoDemanda === "") {
-    mostrarErro(
-        campoTipoDaDemanda,
-        erroTipoDaDemanda,
-        "O tipo da demanda é obrigatório"
-    );
-    DemandaValido = false;
-}
+// Remove chaves com valor undefined para não enviar null indesejado
+Object.keys(corpo).forEach((key) => corpo[key] === undefined && delete corpo[key]);
 
-// Validação campo Título
-if (titulo === "") {
-    mostrarErro(
-        campoTitulo,
-        erroTitulo,
-        "O título é obrigatório"
-    );
-    DemandaValido = false;
-}
-else if (titulo.length < 2) {
-    mostrarErro(
-        campoTitulo,
-        erroTitulo,
-        "O título deve possuir mais de 2 caracteres"
-    );
-    DemandaValido = false;
-}
-
-// Validação Data de início
-if (datai === "") {
-    mostrarErro(
-        campoDataInicio,
-        erroDataInicio,
-        "A data de início é obrigatória"
-    );
-    DemandaValido = false;
-}
-
-// Validação Prazo
-if (prazo === "") {
-    mostrarErro(
-        campoPrazo,
-        erroPrazo,
-        "O prazo de finalização é obrigatório"
-    );
-    DemandaValido = false;
-}
-
-// Validação Descrição
-if (descricao === "") {
-    mostrarErro(
-        campoDescricao,
-        erroDescricao,
-        "A descrição é obrigatória"
-    );
-    DemandaValido = false;
-}
-else if (descricao.length < 5) {
-    mostrarErro(
-        campoDescricao,
-        erroDescricao,
-        "A descrição deve possuir mais de 5 caracteres"
-    );
-    DemandaValido = false;
-}
-
-// Validação Responsável
-if (responsavel === "") {
-    mostrarErro(
-        campoResponsavel,
-        erroResponsavel,
-        "O responsável é obrigatório"
-    );
-    DemandaValido = false;
-}
-
-// Validação Prioridade
-if (prioridade === "") {
-    mostrarErro(
-        campoPrioridade,
-        erroPrioridade,
-        "A prioridade é obrigatória"
-    );
-    DemandaValido = false;
-}
-
-// Se tudo estiver correto
-if (DemandaValido) {
-    alert("Alterações salvas com sucesso!");
-}
-
+fetch(`${API_BASE}/demandas/${demandaId}`, {
+    method: "PUT",
+    headers: headersApi(),
+    body: JSON.stringify(corpo),
+})
+    .then(async (resposta) => {
+        if (resposta.ok) {
+            const dados = await resposta.json();
+            alert("Alterações salvas com sucesso!");
+            window.location.href = "listagem.html";
+        } else {
+            const erro = await resposta.json().catch(() => ({}));
+            alert("Erro ao editar demanda: " + (erro.erro || erro.mensagem || `Status ${resposta.status}`));
+        }
+    })
+    .catch((erro) => {
+        console.error("Erro ao editar demanda:", erro);
+        alert("Não foi possível conectar ao servidor. Verifique se a API está em execução.");
+    });
 
 });

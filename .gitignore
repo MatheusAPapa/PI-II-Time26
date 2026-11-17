@@ -1,4 +1,4 @@
-node_modules/
-.env
-lib/
+backend/node_modules/
+backend/.env
+backend/lib/
 *.log

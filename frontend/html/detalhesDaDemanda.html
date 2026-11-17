@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Detalhes da Demanda</title>
     <link rel="stylesheet" href="../css/styleBase.css?v=2">
+    <link rel="stylesheet" href="../css/styleDashboard.css?v=2">
     <link rel="stylesheet" href="../css/styleDetalhesDaDemanda.css?v=2">
     <script src="../js/auth.js"></script>
 </head>
@@ -117,11 +118,7 @@
             </div>
 
             <script>
-              const usuario = exigirLogin();
-              if (!usuario) {
-                throw new Error("Usuário não logado");
-              }
-
+              comSessao(function () {
               const params = new URLSearchParams(window.location.search);
               const demandaId = params.get("id");
 
@@ -130,12 +127,13 @@
                 document.getElementById("aviso-erro").style.display = "block";
               }
 
-              const API_BASE = "http://localhost:3000";
+              const API_BASE = API_BASE_URL;
 
               async function carregarDetalhes() {
                 try {
                   const res = await fetch(`${API_BASE}/demandas/${demandaId}`, {
                     headers: headersApi(),
+                    credentials: "same-origin",
                   });
                   if (!res.ok) {
                     document.getElementById("erro-mensagem").textContent = `Erro ao carregar demanda: ${res.status}`;
@@ -165,6 +163,7 @@
                 try {
                   const res = await fetch(`${API_BASE}/demandas/${demandaId}/comentarios`, {
                     headers: headersApi(),
+                    credentials: "same-origin",
                   });
                   if (!res.ok) {
                     document.getElementById("comentarios-lista").innerHTML = "<p>Erro ao carregar comentários.</p>";
@@ -183,10 +182,17 @@
                     const div = document.createElement("div");
                     div.style.borderBottom = "1px solid #eee";
                     div.style.padding = "0.5rem 0";
-                    div.innerHTML = `
-                      <strong>${c.usuarioNome || "Usuário"}</strong> - ${c.dataHora || c.DATA_HORA}<br>
-                      ${c.texto || c.TEXTO}
-                    `;
+
+                    const cabecalho = document.createElement("div");
+                    const autor = document.createElement("strong");
+                    autor.textContent = c.usuarioNome || "Usuário";
+                    cabecalho.appendChild(autor);
+                    cabecalho.appendChild(document.createTextNode(` - ${c.dataHora || c.DATA_HORA || ""}`));
+
+                    const texto = document.createElement("div");
+                    texto.textContent = c.texto || c.TEXTO || "";
+
+                    div.append(cabecalho, texto);
                     container.appendChild(div);
                   });
                 } catch (erro) {
@@ -198,6 +204,7 @@
                 try {
                   const res = await fetch(`${API_BASE}/demandas/${demandaId}/historico`, {
                     headers: headersApi(),
+                    credentials: "same-origin",
                   });
                   if (!res.ok) {
                     document.getElementById("historico-lista").innerHTML = "<p>Erro ao carregar histórico.</p>";
@@ -216,10 +223,21 @@
                     const div = document.createElement("div");
                     div.style.borderBottom = "1px solid #eee";
                     div.style.padding = "0.5rem 0";
-                    div.innerHTML = `
-                      <strong>${h.usuarioNome || "Usuário"}</strong> alterou <em>${h.campoAlterado || h.CAMPO_ALTERADO}</em> - ${h.dataHora || h.DATA_HORA}<br>
-                      De: ${h.valorAnterior || h.VALOR_ANTERIOR || "—"} → Para: ${h.valorNovo || h.VALOR_NOVO || "—"}
-                    `;
+
+                    const cabecalho = document.createElement("div");
+                    const autor = document.createElement("strong");
+                    autor.textContent = h.usuarioNome || "Usuário";
+                    cabecalho.appendChild(autor);
+                    cabecalho.appendChild(document.createTextNode(" alterou "));
+                    const campo = document.createElement("em");
+                    campo.textContent = h.campoAlterado || h.CAMPO_ALTERADO || "";
+                    cabecalho.appendChild(campo);
+                    cabecalho.appendChild(document.createTextNode(` - ${h.dataHora || h.DATA_HORA || ""}`));
+
+                    const valores = document.createElement("div");
+                    valores.textContent = `De: ${h.valorAnterior || h.VALOR_ANTERIOR || "—"} → Para: ${h.valorNovo || h.VALOR_NOVO || "—"}`;
+
+                    div.append(cabecalho, valores);
                     container.appendChild(div);
                   });
                 } catch (erro) {
@@ -238,7 +256,8 @@
                   const res = await fetch(`${API_BASE}/demandas/${demandaId}/comentarios`, {
                     method: "POST",
                     headers: headersApi(),
-                    body: JSON.stringify({ usuarioId: usuario.id, texto }),
+                    credentials: "same-origin",
+                    body: JSON.stringify({ texto }),
                   });
                   if (res.ok) {
                     document.getElementById("novoComentarioTexto").value = "";
@@ -257,6 +276,7 @@
               carregarDetalhes();
               carregarComentarios();
               carregarHistorico();
+              });
             </script>
         </main>
     </div>

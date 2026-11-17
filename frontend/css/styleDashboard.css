@@ -121,7 +121,17 @@ a { color: inherit; }
   color: #fff;
   font-weight: 600;
 }
- 
+
+/* O botão "Sair" é <button>, então o navegador coloca fundo branco e borda.
+   Sem isto ele fica um retângulo branco na sidebar (o hover esconde o defeito). */
+.btn-sair {
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: .95rem;
+  cursor: pointer;
+}
+  
 .main {
   flex: 1;
   min-width: 0;

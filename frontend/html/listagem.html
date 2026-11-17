@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Listagem de Demandas</title>
     <link rel="stylesheet" href="../css/styleBase.css?v=2">
+    <link rel="stylesheet" href="../css/styleDashboard.css?v=2">
     <link rel="stylesheet" href="../css/listagem.css?v=2">
 </head>
 <body>
@@ -110,15 +111,6 @@
     </div>
 
     <script src="../js/auth.js"></script>
-    <script>
-      // Oculta o link de Cadastro e o botão Nova Demanda se não for Admin ou Líder
-      if (!podeCadastrarDemanda()) {
-        const navCadastro = document.getElementById("navCadastroListagem");
-        if (navCadastro) navCadastro.style.display = "none";
-        const btnNova = document.getElementById("btnNovaDemanda");
-        if (btnNova) btnNova.style.display = "none";
-      }
-    </script>
     <script src="../js/listagem.js"></script>
 </body>
 </html>

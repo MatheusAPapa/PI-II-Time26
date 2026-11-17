@@ -1,11 +1,11 @@
 // Luis Gustavo Fortunato Filho
-// Verifica se o usuário está logado antes de permitir edição de demanda
-const usuario = exigirLogin();
-if (!usuario) {
-  throw new Error("Usuário não logado");
-}
+// Só executa depois que GET /sessao confirmou o login.
+comSessao(function () {
 
-const API_BASE = "http://localhost:3000";
+const usuario = exigirLogin();
+if (!usuario) return;
+
+const API_BASE = API_BASE_URL;
 
 // Lê o ID da demanda da URL (?id=X)
 const params = new URLSearchParams(window.location.search);
@@ -84,6 +84,7 @@ async function carregarDemanda() {
   try {
     const resposta = await fetch(`${API_BASE}/demandas/${demandaId}`, {
       headers: headersApi(),
+      credentials: "same-origin",
     });
     if (resposta.ok) {
       const d = await resposta.json();
@@ -112,6 +113,7 @@ if (btnCancelar) {
       const resposta = await fetch(`${API_BASE}/demandas/${demandaId}/cancelar`, {
         method: "PATCH",
         headers: headersApi(),
+      credentials: "same-origin",
       });
       if (resposta.ok) {
         alert("Demanda cancelada com sucesso!");
@@ -165,6 +167,7 @@ Object.keys(corpo).forEach((key) => corpo[key] === undefined && delete corpo[key
 fetch(`${API_BASE}/demandas/${demandaId}`, {
     method: "PUT",
     headers: headersApi(),
+      credentials: "same-origin",
     body: JSON.stringify(corpo),
 })
     .then(async (resposta) => {
@@ -181,5 +184,7 @@ fetch(`${API_BASE}/demandas/${demandaId}`, {
         console.error("Erro ao editar demanda:", erro);
         alert("Não foi possível conectar ao servidor. Verifique se a API está em execução.");
     });
+
+});
 
 });

@@ -9,11 +9,13 @@
 
 "use strict";
 
-// Verifica se o usuário está logado antes de carregar anything
-const usuario = exigirLogin();
-if (!usuario) {
-  // exigirLogin já redireciona, mas por segurança para a execução aqui:
-  throw new Error("Usuário não logado");
+// Só carrega o dashboard depois que GET /sessao confirmou o login.
+comSessao(function () {
+
+// Oculta o link de Cadastro no sidebar se não for Admin ou Líder
+if (!podeCadastrarDemanda()) {
+  const navCadastro = document.querySelector("#navCadastro");
+  if (navCadastro) navCadastro.style.display = "none";
 }
 
 const MS_POR_DIA = 1000 * 60 * 60 * 24; // milissegundos em um dia
@@ -187,10 +189,9 @@ async function carregarDashboard() {
 
   try {
     // A tela é servida pelo mesmo servidor da API, então basta o caminho "/dashboard"
-    const resposta = await fetch("http://localhost:3000/dashboard", {
-        headers: {
-            "x-usuario-id": usuario ? usuario.id : ""
-        }
+    const resposta = await fetch(`${API_BASE_URL}/dashboard`, {
+        headers: headersApi(),
+        credentials: "same-origin",
     });
     // Se a resposta não for JSON, usamos um objeto vazio em vez de quebrar
     const dados = await resposta.json().catch(() => ({}));
@@ -214,3 +215,5 @@ async function carregarDashboard() {
 
 elBotao.addEventListener("click", carregarDashboard); // botão "Atualizar"
 carregarDashboard(); // carrega os dados assim que a página abre
+
+});

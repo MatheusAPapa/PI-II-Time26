@@ -1,18 +1,15 @@
 // Luis Gustavo Fortunato Filho
-// Verifica se o usuário está logado antes de permitir cadastro de demanda
-const usuario = exigirLogin();
-if (!usuario) {
-  throw new Error("Usuário não logado");
-}
+// Só executa depois que GET /sessao confirmou o login.
+comSessao(function () {
 
 // Somente Administrador e Líder de Projeto podem cadastrar demandas
 if (!podeCadastrarDemanda()) {
   alert("Você não tem permissão para cadastrar demandas.");
   window.location.href = "dashboard.html";
-  throw new Error("Permissão negada");
+  return;
 }
 
-const API_BASE = "http://localhost:3000";
+const API_BASE = API_BASE_URL;
 
 const Demanda = document.querySelector("#corpoDemanda");
 
@@ -189,6 +186,7 @@ if (DemandaValido) {
     fetch(`${API_BASE}/demandas`, {
         method: "POST",
         headers: headersApi(),
+        credentials: "same-origin",
         body: JSON.stringify(corpo),
     })
         .then(async (resposta) => {
@@ -211,4 +209,6 @@ if (DemandaValido) {
             alert("Não foi possível conectar ao servidor. Verifique se a API está em execução.");
         });
     }
+});
+
 });

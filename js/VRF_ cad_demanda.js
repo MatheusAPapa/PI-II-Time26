@@ -1,3 +1,19 @@
+// Luis Gustavo Fortunato Filho
+// Verifica se o usuário está logado antes de permitir cadastro de demanda
+const usuario = exigirLogin();
+if (!usuario) {
+  throw new Error("Usuário não logado");
+}
+
+// Somente Administrador e Líder de Projeto podem cadastrar demandas
+if (!podeCadastrarDemanda()) {
+  alert("Você não tem permissão para cadastrar demandas.");
+  window.location.href = "dashboard.html";
+  throw new Error("Permissão negada");
+}
+
+const API_BASE = "http://localhost:3000";
+
 const Demanda = document.querySelector("#corpoDemanda");
 
 const campoProjeto = document.querySelector("#projeto");
@@ -58,8 +74,15 @@ mensagensDeErro.forEach(function (elementoErro) {
 
 }
 
-Demanda.addEventListener("submit", function (event) {
+// Validação de formato e consistência da data do prazo (AAAA-MM-DD)
+function prazoValido(texto) {
+    if (typeof texto !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false;
+    const [ano, mes, dia] = texto.split("-").map(Number);
+    const data = new Date(ano, mes - 1, dia);
+    return data.getFullYear() === ano && data.getMonth() === mes - 1 && data.getDate() === dia;
+}
 
+Demanda.addEventListener("submit", function (event) {
 
 event.preventDefault();
 limparErros();
@@ -113,26 +136,6 @@ else if (titulo.length < 2) {
     DemandaValido = false;
 }
 
-// Validação Data de início
-if (datai === "") {
-    mostrarErro(
-        campoDataInicio,
-        erroDataInicio,
-        "A data de início é obrigatória"
-    );
-    DemandaValido = false;
-}
-
-// Validação Prazo
-if (prazo === "") {
-    mostrarErro(
-        campoPrazo,
-        erroPrazo,
-        "O prazo de finalização é obrigatório"
-    );
-    DemandaValido = false;
-}
-
 // Validação Descrição
 if (descricao === "") {
     mostrarErro(
@@ -151,16 +154,6 @@ else if (descricao.length < 5) {
     DemandaValido = false;
 }
 
-// Validação Responsável
-if (responsavel === "") {
-    mostrarErro(
-        campoResponsavel,
-        erroResponsavel,
-        "O responsável é obrigatório"
-    );
-    DemandaValido = false;
-}
-
 // Validação Prioridade
 if (prioridade === "") {
     mostrarErro(
@@ -171,9 +164,51 @@ if (prioridade === "") {
     DemandaValido = false;
 }
 
-if (DemandaValido) {
-    alert("Demanda cadastrada com sucesso!");
+// Validação Prazo (formato e consistência da data)
+if (prazo !== "" && !prazoValido(prazo)) {
+    mostrarErro(
+        campoPrazo,
+        erroPrazo,
+        "O prazo deve estar no formato AAAA-MM-DD e ser uma data válida."
+    );
+    DemandaValido = false;
 }
 
+if (DemandaValido) {
+    // Envia para a API com o cabeçalho de autenticação
+    const corpo = {
+        titulo,
+        descricao,
+        tipo: tipoDemanda,
+        prioridade,
+        projetoId: Number(projeto),
+        responsavelId: responsavel ? Number(responsavel) : null,
+        prazo: prazo || null,
+    };
 
+    fetch(`${API_BASE}/demandas`, {
+        method: "POST",
+        headers: headersApi(),
+        body: JSON.stringify(corpo),
+    })
+        .then(async (resposta) => {
+            if (resposta.ok) {
+                const dados = await resposta.json();
+                alert("Demanda cadastrada com sucesso!");
+                Demanda.reset();
+                if (document.getElementById("criarOutra").checked) {
+                    // permanece na mesma tela
+                } else {
+                    window.location.href = "listagem.html";
+                }
+            } else {
+                const erro = await resposta.json().catch(() => ({}));
+                alert("Erro ao cadastrar demanda: " + (erro.erro || erro.mensagem || `Status ${resposta.status}`));
+            }
+        })
+        .catch((erro) => {
+            console.error("Erro ao cadastrar demanda:", erro);
+            alert("Não foi possível conectar ao servidor. Verifique se a API está em execução.");
+        });
+    }
 });

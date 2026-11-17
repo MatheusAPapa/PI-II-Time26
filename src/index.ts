@@ -1,4 +1,4 @@
-/**
+/*
  Rafael Salazar Ahumada Comitre4
 
  Descrição:
@@ -17,7 +17,8 @@
 import "dotenv/config";
 import express, { NextFunction, Request, Response } from "express";
 import cors from "cors";
-import { initPool, getConn, closePool } from "./db";
+import { initPool, closePool } from "./BD";
+import path from "path";
 
 import dashboardRoutes from "./routes/dashboard.routes";
 import detalhesdemanda from "./routes/detalhesdemanda.routes";
@@ -27,9 +28,27 @@ import demandasRoutes from "./routes/demandas.routes";
 
 // Cria a aplicação Express.
 const app = express();
+
+// Permite o servidor ler corpos JSON nas requisições (ex: POST /demandas)
 app.use(express.json());
-app.use(cors()); // Ensina o Express a ler o corpo (body) das requisições em JSON.
-iniciarServidor();
+
+// Permite que o frontend (abrir no navegador direto) chame a API sem erro de CORS
+app.use(cors());
+
+// Serve arquivos estáticos do frontend (HTML, CSS, JS)
+// maxAge: 0 e etag: false desabilitam o cache do navegador, evitando respostas 304
+app.use("/css", express.static(path.join(process.cwd(), "css"), {
+  maxAge: 0,
+  etag: false
+}));
+app.use("/js", express.static(path.join(process.cwd(), "js"), {
+  maxAge: 0,
+  etag: false
+}));
+app.use(express.static(path.join(process.cwd(), "html"), {
+  maxAge: 0,
+  etag: false
+}));
 
 // Porta onde o servidor vai escutar. Usa a variável de ambiente PORT, caso contrário, usa 3000.
 const PORTA = Number(process.env.PORT) || 3000;
@@ -63,6 +82,10 @@ app.use(
     res: Response,
     _next: NextFunction,
   ) => {
+    // Log do erro real para debug
+    console.error("Erro capturado pelo middleware global:", err.message);
+    console.error("Stack:", err.stack);
+
     // Se o erro já traz um status, usa; senão, 500.
     const status = err.status ?? 500;
 
@@ -77,31 +100,29 @@ app.use(
 
 // Inicialização do servidor
 
+// Conecta ao OracleDB antes de subir o servidor
+initPool()
+  .then(() => {
+    console.log("Pool do OracleDB conectado com sucesso.");
+  })
+  .catch((erro) => {
+    console.error("Erro ao conectar ao OracleDB:", erro.message);
+    process.exit(1);
+  });
+
 app.listen(PORTA, () => {
   console.log(`Servidor rodando em http://localhost:${PORTA}`);
 });
 
-async function iniciarServidor() {
-  try {
-    await initPool();
-    app.listen(PORTA, () => {
-      console.log(`Servidor ativo na porta ${PORTA}`);
-    });
-    process.on("SIGINT", encerrarServidor);
-    process.on("SIGTERM", encerrarServidor);
-  } catch (erro) {
-    console.error("Falha ao iniciar o servidor:", erro);
-    process.exit(1);
-  }
-}
+// Fecha o pool do Oracle quando o servidor é encerrado (Ctrl+C ou término)
+process.on("SIGINT", async () => {
+  console.log("\nEncerrando servidor e fechando pool do OracleDB...");
+  await closePool();
+  process.exit(0);
+});
 
-async function encerrarServidor() {
-  try {
-    await closePool();
-    console.log("Pool de conexões encerrado.");
-    process.exit(0);
-  } catch (erro) {
-    console.error("Falha ao encerrar o pool:", erro);
-    process.exit(1);
-  }
-}
+process.on("SIGTERM", async () => {
+  console.log("\nEncerrando servidor e fechando pool do OracleDB...");
+  await closePool();
+  process.exit(0);
+});

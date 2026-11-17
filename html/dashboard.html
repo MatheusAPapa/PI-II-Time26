@@ -6,7 +6,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Demandas</title>
-    <link rel="stylesheet" href="../css/styleDashboard.css"> 
+    <link rel="stylesheet" href="../css/styleDashboard.css?v=2">
+    <link rel="stylesheet" href="../css/styleBase.css?v=2"> 
 </head>
 <body>
 <div class="app">
@@ -20,166 +21,175 @@
         <nav class="nav">
 
             <!--Item ativo: visão geral da página-->
-            <a class="nav-item ativo" href="#">
+            <a class="nav-item ativo" href="dashboard.html">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
                 Visão Geral
             </a>
-            <a class="nav-item" href="#">
+            <a class="nav-item" href="listagem.html">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>
                 Demandas
             </a>
-            <a class="nav-item" href="#">
+            <a class="nav-item" href="cad-demanda.html" id="navCadastro">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>
-                Relatórios
+                Cadastro
             </a>
+            <button class="nav-item btn-sair" onclick="deslogar()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4l5 5v11H5v2zM16 19l5-5-5-5"/></svg>
+                Sair
+            </button>
         </nav>
     </aside>
  
-    <main class="main">
+    <main class="main" id="conteudo">
 
-        <!--Cabeçalho da página: título, descrição e data da última atualização-->
+        <!--Cabeçalho da página: título, descrição, data da última atualização e botão para recarregar os dados-->
         <header class="topo">
             <div>
                 <h1>Painel de Demandas</h1>
                 <p>Resumo geral das demandas cadastradas no sistema.</p>
             </div>
-            <span class="topo-meta">Atualizado em 01/09/2026</span>
+
+            <!--O texto da data é preenchido pelo JavaScript quando os dados chegam da API-->
+            <div class="topo-acoes">
+                <span class="topo-meta" id="data-atualizacao">Atualizado em —</span>
+                <button type="button" class="botao-atualizar" id="botao-atualizar">Atualizar</button>
+            </div>
         </header>
+
+        <!--Aviso de erro: fica escondido (atributo hidden) e o JavaScript o exibe quando a API não responde ou devolve um erro (ex.: 404, 500). O texto do erro entra no span "aviso-erro-mensagem"-->
+        <div class="aviso-erro" id="aviso-erro" role="alert" hidden>
+            <strong>Não foi possível carregar o painel.</strong>
+            <span id="aviso-erro-mensagem"></span>
+        </div>
         
-        <!--Bloco de resumo (hero): total de demandas + barra segmentada mostrando a proporção de cada status, e a lista com os números individuais de cada status-->
+        <!--Bloco de resumo (hero): total de demandas + barra segmentada mostrando a proporção de cada status, e a lista com os números individuais de cada status. Todos os números começam com "—" e são preenchidos pelo JavaScript com os dados do banco (rota GET /dashboard)-->
         <section class="resumo">
             <div class="resumo-total">
-                <span class="resumo-numero">248</span>
+                <span class="resumo-numero" id="resumo-total">—</span>
                 <span class="resumo-label">demandas no total</span>
 
-                <!--Barra visual dividida proporcionalmente por status. A largura (width) de cada <span> é definida manualmente em porcentagem, correspondendo aos números abaixo-->
-                <div class="barra-segmentada" role="img" aria-label="Distribuição: 25% abertas, 21,8% em andamento, 8,5% em revisão, 39,5% concluídas, 5,2% canceladas">
-                    <span style="width:25%;background:var(--aberta)"></span>
-                    <span style="width:21.8%;background:var(--andamento)"></span>
-                    <span style="width:8.5%;background:var(--revisao)"></span>
-                    <span style="width:39.5%;background:var(--concluida)"></span>
-                    <span style="width:5.2%;background:var(--cancelada)"></span>
+                <!--Barra visual dividida proporcionalmente por status. O JavaScript define a largura (width) de cada <span> em porcentagem. O atributo data-status liga cada segmento ao status que ele representa, e o aria-label (texto para leitores de tela) também é atualizado pelo JavaScript-->
+                <div class="barra-segmentada" id="barra-status" role="img" aria-label="Distribuição das demandas por status: carregando">
+                    <span data-status="Aberta" style="width:0;background:var(--aberta)"></span>
+                    <span data-status="Em andamento" style="width:0;background:var(--andamento)"></span>
+                    <span data-status="Em revisão" style="width:0;background:var(--revisao)"></span>
+                    <span data-status="Concluída" style="width:0;background:var(--concluida)"></span>
+                    <span data-status="Cancelada" style="width:0;background:var(--cancelada)"></span>
                 </div>
             </div>
 
-            <!--Lista com a contagem e o percentual de cada status. A variável CSS --cor (definida inline em cada <li>) controla a cor da borda esquerda de cada item-->
+            <!--Lista com a contagem e o percentual de cada status. A variável CSS --cor (definida inline em cada <li>) controla a cor da borda esquerda de cada item. O atributo data-status é o texto exato que a API usa para o status-->
             <ul class="resumo-status">
-                <li style="--cor:var(--aberta)">
+                <li data-status="Aberta" style="--cor:var(--aberta)">
                     <span class="rotulo">Abertas</span>
-                    <span class="numero">62</span>
-                    <span class="percentual">25% do total</span>
+                    <span class="numero">—</span>
+                    <span class="percentual">—</span>
                 </li>
-                <li style="--cor:var(--andamento)">
+                <li data-status="Em andamento" style="--cor:var(--andamento)">
                     <span class="rotulo">Em andamento</span>
-                    <span class="numero">54</span>
-                    <span class="percentual">21,8% do total</span>
+                    <span class="numero">—</span>
+                    <span class="percentual">—</span>
                 </li>
-                <li style="--cor:var(--revisao)">
+                <li data-status="Em revisão" style="--cor:var(--revisao)">
                     <span class="rotulo">Em revisão</span>
-                    <span class="numero">21</span>
-                    <span class="percentual">8,5% do total</span>
+                    <span class="numero">—</span>
+                    <span class="percentual">—</span>
                 </li>
-                <li style="--cor:var(--concluida)">
+                <li data-status="Concluída" style="--cor:var(--concluida)">
                     <span class="rotulo">Concluídas</span>
-                    <span class="numero">98</span>
-                    <span class="percentual">39,5% do total</span>
+                    <span class="numero">—</span>
+                    <span class="percentual">—</span>
                 </li>
-                <li style="--cor:var(--cancelada)">
+                <li data-status="Cancelada" style="--cor:var(--cancelada)">
                     <span class="rotulo">Canceladas</span>
-                    <span class="numero">13</span>
-                    <span class="percentual">5,2% do total</span>
+                    <span class="numero">—</span>
+                    <span class="percentual">—</span>
                 </li>
             </ul>
         </section>
         
-        <!--Dois painéis lado a lado: demandas por prioridade e por tipo. Cada "linha" tem um rótulo, uma barra de progresso e o valor numérico correspondente-->
+        <!--Dois painéis lado a lado: demandas por prioridade e por tipo. Cada "linha" tem um rótulo, uma barra de progresso e o valor numérico correspondente. O atributo data-chave é o texto exato que a API usa (ex.: "Crítica", "Defeito"); o JavaScript usa essa chave para achar o número certo e ajustar a largura da barra-->
         <section class="grid-2">
-            <div class="painel">
+            <div class="painel" id="painel-prioridade">
                 <h2>Demanda por prioridade</h2>
-                <div class="linha">
+                <div class="linha" data-chave="Crítica">
                     <span class="rotulo">Crítica</span>
-                    <span class="trilha"><span style="width:20.8%;--cor:var(--critica)"></span></span>
-                    <span class="valor">20</span>
+                    <span class="trilha"><span style="width:0;--cor:var(--critica)"></span></span>
+                    <span class="valor">—</span>
                 </div>
-                <div class="linha">
+                <div class="linha" data-chave="Alta">
                     <span class="rotulo">Alta</span>
-                    <span class="trilha"><span style="width:54.2%;--cor:var(--alta)"></span></span>
-                    <span class="valor">52</span>
+                    <span class="trilha"><span style="width:0;--cor:var(--alta)"></span></span>
+                    <span class="valor">—</span>
                 </div>
-                <div class="linha">
+                <div class="linha" data-chave="Média">
                     <span class="rotulo">Média</span>
-                    <span class="trilha"><span style="width:100%;--cor:var(--media)"></span></span>
-                    <span class="valor">96</span>
+                    <span class="trilha"><span style="width:0;--cor:var(--media)"></span></span>
+                    <span class="valor">—</span>
                 </div>
-                <div class="linha">
+                <div class="linha" data-chave="Baixa">
                     <span class="rotulo">Baixa</span>
-                    <span class="trilha"><span style="width:83.3%;--cor:var(--baixa)"></span></span>
-                    <span class="valor">80</span>
+                    <span class="trilha"><span style="width:0;--cor:var(--baixa)"></span></span>
+                    <span class="valor">—</span>
                 </div>
             </div>
  
-            <div class="painel">
+            <!--Os tipos abaixo são os quatro aceitos pelo sistema (Tarefa, Defeito, Melhoria e Documentação), os mesmos que a API devolve-->
+            <div class="painel" id="painel-tipo">
                 <h2>Demanda por tipo</h2>
-                <div class="linha">
-                    <span class="rotulo">Suporte</span>
-                    <span class="trilha"><span style="width:100%;--cor:var(--andamento)"></span></span>
-                    <span class="valor">90</span>
+                <div class="linha" data-chave="Tarefa">
+                    <span class="rotulo">Tarefa</span>
+                    <span class="trilha"><span style="width:0;--cor:var(--andamento)"></span></span>
+                    <span class="valor">—</span>
                 </div>
-                <div class="linha">
-                    <span class="rotulo">Bug</span>
-                    <span class="trilha"><span style="width:71.1%;--cor:var(--critica)"></span></span>
-                    <span class="valor">64</span>
+                <div class="linha" data-chave="Defeito">
+                    <span class="rotulo">Defeito</span>
+                    <span class="trilha"><span style="width:0;--cor:var(--critica)"></span></span>
+                    <span class="valor">—</span>
                 </div>
-                <div class="linha">
+                <div class="linha" data-chave="Melhoria">
                     <span class="rotulo">Melhoria</span>
-                    <span class="trilha"><span style="width:64.4%;--cor:var(--concluida)"></span></span>
-                    <span class="valor">58</span>
+                    <span class="trilha"><span style="width:0;--cor:var(--concluida)"></span></span>
+                    <span class="valor">—</span>
                 </div>
-                <div class="linha">
-                    <span class="rotulo">Novo dev</span>
-                    <span class="trilha"><span style="width:40%;--cor:var(--revisao)"></span></span>
-                    <span class="valor">36</span>
+                <div class="linha" data-chave="Documentação">
+                    <span class="rotulo">Documentação</span>
+                    <span class="trilha"><span style="width:0;--cor:var(--revisao)"></span></span>
+                    <span class="valor">—</span>
                 </div>
             </div>
         </section>
         
-        <!--Dois painéis lado a lado: listas de demandas que precisam de atenção-->
+        <!--Dois painéis lado a lado: listas de demandas que precisam de atenção. Cada lista começa com a mensagem "Carregando..." e o JavaScript monta os itens (código, título e detalhes) a partir dos dados da API-->
         <section class="grid-2">
             <div class="painel">
                 <h2>Demandas críticas pendentes</h2>
-                <ul class="lista-demandas">
-                    <li>
-                        <span class="tag">DM-1042</span>
-                        <p class="titulo">Integração de pagamento falhando</p>
-                        <p class="meta">Rafael Souza · aberta há 9 dias</p>
-                    </li>
-                    <li>
-                        <span class="tag">DM-1103</span>
-                        <p class="titulo">Vazamento de dados reportado por cliente</p>
-
-                        <!--A classe "urgencia" muda de cor conforme a proximidade do prazo -->
-                        <p class="meta">Equipe de segurança · aberta há 2 dias</p>
-                    </li>
+                <ul class="lista-demandas" id="lista-criticas">
+                    <li class="lista-vazia">Carregando...</li>
                 </ul>
             </div>
  
             <div class="painel">
                 <h2>Próximas do prazo de finalização</h2>
-                <ul class="lista-demandas">
-                    <li>
-                        <span class="tag">DM-1130</span>
-                        <p class="titulo">Migração do banco de dados</p>
-                        <p class="meta">Prazo: 01/09/2026 <span class="urgencia">Hoje</span></p>
-                    </li>
-                    <li>
-                        <span class="tag">DM-1140</span>
-                        <p class="titulo">Atualização de política de privacidade</p>
-                        <p class="meta">Prazo: 05/09/2026 <span class="urgencia atencao">Em 4 dias</span></p>
-                    </li>
+
+                <!--Cada item criado pelo JavaScript traz um selo de urgência: a classe "urgencia" (vermelho) é usada quando o prazo é hoje, e "urgencia atencao" (amarelo) quando ainda faltam alguns dias-->
+                <ul class="lista-demandas" id="lista-proximas">
+                    <li class="lista-vazia">Carregando...</li>
                 </ul>
             </div>
         </section>
     </main>
 </div>
+
+<!--Script que busca os dados na API (GET /dashboard) e preenche esta página-->
+<script src="../js/auth.js"></script>
+    <script>
+      // Oculta o link de Cadastro no sidebar se não for Admin ou Líder
+      if (!podeCadastrarDemanda()) {
+        const navCadastro = document.getElementById("navCadastro");
+        if (navCadastro) navCadastro.style.display = "none";
+      }
+    </script>
+    <script src="../js/scriptDashboard.js"></script>
 </body>
 </html>

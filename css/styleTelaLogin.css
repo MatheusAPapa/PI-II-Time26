@@ -1,90 +1,106 @@
-/* Matheus Augusto Papa Batista */
-/* Estilos da tela de login: caixa centralizada, campos de entrada, botão e link "Esqueceu a senha" */
+/* Matheus Augusto Papa Batista - Ajustado ao padrão Dashboard */
 
 body {
     font-family: Arial, Helvetica, sans-serif;
-    background-color: rgba(146, 139, 139, 0.767);
+    background-color: var(--bg);
     height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
-    overflow: hidden;
+    margin: 0;
 }
 
 #caixaLogin { 
-    height: 45%;
-    width: 50%;
-    min-height: 350px;
-    max-width: 800px;
-    background-color: rgb(245, 241, 241);
-    border-radius: 18px;
+    width: 100%;
+    max-width: 400px;
+    padding: 40px;
+    background-color: var(--surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
     display: flex;
-    justify-content: center;
     flex-direction: column;
-    align-items: center;
-    box-shadow: 0px 10px 25px rgba(0, 0, 0, 0.226);
+    gap: 24px;
 }
 
 #caixaLogin h1 {
     text-align: center;
-    font-size: 32px;
+    font-size: 1.8rem;
+    color: var(--ink);
+    margin: 0;
+    margin-bottom: 8px;
 }
 
 form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
     width: 100%;
 }
 
 #caixaLogin label {
-    font-size: 20px;
-    margin-top: 20px;
-    margin-left: 80px;
-    width: 70%;
-    display: block;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--ink-soft);
     text-align: left;
 }
 
 #caixaLogin input {
-    display: block;
-    padding: 18px;
-    width: 70%;
-    margin: 10px auto 20px;
-    font-size: 17px;
-    border: 2px solid gray;
-    border-radius: 5px;
+    padding: 14px;
+    font-size: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+#caixaLogin input:focus {
+    outline: 2px solid var(--brand-2);
+    border-color: var(--brand-2);
 }
 
 #esqueceuSenha {
-    margin-left: 80px;
-    color: black;
+    font-size: 0.85rem;
+    color: var(--brand-2);
     text-decoration: none;
+    align-self: flex-start;
 }
 
 #esqueceuSenha:hover {
     text-decoration: underline;
-    color: blue;
 }
 
 #botaoConteiner {
     display: flex;
-    justify-content: center;
+    justify-content: flex-end;
+    margin-top: 8px;
 }
 
 #caixaLogin button {
-    height: 50px;
-    width: 100px;
-    margin-top: 15px;
+    padding: 14px 24px;
+    font-size: 1rem;
+    font-weight: 600;
     border: none;
-    border-radius: 24px;
-    color: rgb(224, 224, 224);
-    background-color: rgba(54, 10, 252, 0.795);
-    font-size: 15px;
-    font-weight: bolder;
+    border-radius: var(--radius-md);
+    color: #fff;
+    background-color: var(--brand);
+    cursor: pointer;
+    transition: background 0.15s ease;
 }
 
 #caixaLogin button:hover {
-    background-color: rgba(44, 1, 236, 0.904);
+    background-color: var(--brand-2);
 }
 
 #caixaLogin button:active {
     transform: scale(0.98);
+}
+
+.alert-erro {
+    font-size: 0.85rem;
+    color: var(--critica);
+    margin-top: 4px;
+    min-height: 1.2em;
 }

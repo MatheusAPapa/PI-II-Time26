@@ -1,71 +1,264 @@
 <!--Daniel de Castro-->
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Detalhes da Demanda</title>
-    <link rel="stylesheet" href="../css/styleDetalhesDaDemanda.css">
+    <link rel="stylesheet" href="../css/styleBase.css?v=2">
+    <link rel="stylesheet" href="../css/styleDetalhesDaDemanda.css?v=2">
+    <script src="../js/auth.js"></script>
 </head>
 <body>
-  <div class="card">
-      <h1>Detalhes da Demanda</h1>
+    <div class="app">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <span class="brand-mark">D</span>
+                <span>Demandas</span>
+            </div>
+            <nav class="nav">
+                <a class="nav-item" href="dashboard.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                    Visão Geral
+                </a>
+                <a class="nav-item" href="listagem.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>
+                    Demandas
+                </a>
+                <a class="nav-item" href="cad-demanda.html" id="navCadastroDetalhes">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>
+                    Cadastro
+                </a>
+                <button class="nav-item btn-sair" onclick="deslogar()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4l5 5v11H5v2zM16 19l5-5-5-5"/></svg>
+                    Sair
+                </button>
+            </nav>
+        </aside>
 
-      <div class="campo">
-        <p class="titulo">Título da Demanda</p>
-        <input type="text" placeholder="Digite aqui o Título da Demanda (max de 200 caracteres)">
-      </div>
+        <!-- Conteúdo principal -->
+        <main class="main">
+            <div class="topo">
+                <div>
+                    <h1>Detalhes da Demanda</h1>
+                    <p id="detalhe-titulo-pagina">Visualize e gerencie os detalhes de uma demanda específica.</p>
+                </div>
+                <button onclick="window.location.href='listagem.html'">Voltar à listagem</button>
+            </div>
 
-      <div class="campo">
-        <p class="titulo">Tipo de Demanda</p>
-        <div class="grupobotoes">
-          <input type="radio" id="tarefa" name="tipo" value="Tarefa">
-          <label for="tarefa">Tarefa</label>
+            <div id="aviso-erro" style="display:none; padding: 1rem; background: #ffe5e5; border: 1px solid #ff0000; color: #ff0000; border-radius: var(--radius-md); margin-bottom: 1rem;">
+                <strong>Erro:</strong> <span id="erro-mensagem"></span>
+            </div>
 
-          <input type="radio" id="defeito" name="tipo" value="Defeito">
-          <label for="defeito">Defeito</label>
+            <div id="cardDemanda" style="display:none;">
+                <div class="campo">
+                    <p class="titulo">Título</p>
+                    <p id="detalhe-titulo" style="font-weight: bold;"></p>
+                </div>
 
-          <input type="radio" id="melhoria" name="tipo" value="Melhoria">
-          <label for="melhoria">Melhoria</label>
+                <div class="campo">
+                    <p class="titulo">Tipo</p>
+                    <p id="detalhe-tipo"></p>
+                </div>
 
-          <input type="radio" id="documentacao" name="tipo" value="Documentação">
-          <label for="documentacao">Documentação</label>
-        </div>
-      </div>
+                <div class="campo">
+                    <p class="titulo">Prioridade</p>
+                    <p id="detalhe-prioridade"></p>
+                </div>
 
-      <div class="campo">
-        <p class="titulo">Prioridade</p>
-        <div class="grupobotoes">
-          <input type="radio" id="critica" name="prioridade" value="Crítica">
-          <label for="critica">Crítica</label>
+                <div class="campo">
+                    <p class="titulo">Status</p>
+                    <p id="detalhe-status"></p>
+                </div>
 
-          <input type="radio" id="alta" name="prioridade" value="Alta">
-          <label for="alta">Alta</label>
+                <div class="campo">
+                    <p class="titulo">Projeto</p>
+                    <p id="detalhe-projeto"></p>
+                </div>
 
-          <input type="radio" id="media" name="prioridade" value="Média">
-          <label for="media">Média</label>
+                <div class="campo">
+                    <p class="titulo">Responsável</p>
+                    <p id="detalhe-responsavel"></p>
+                </div>
 
-          <input type="radio" id="baixa" name="prioridade" value="Baixa">
-          <label for="baixa">Baixa</label>
-        </div>
-      </div>
+                <div class="campo">
+                    <p class="titulo">Descrição</p>
+                    <p id="detalhe-descricao"></p>
+                </div>
 
-      <div class="campo">
-        <p class="titulo">Status</p>
-        <button>Aberta</button>
-      </div>
+                <div class="campo">
+                    <p class="titulo">Data de criação</p>
+                    <p id="detalhe-dataCriacao"></p>
+                </div>
 
-      <div class="campo">
-        <p class="titulo">Descrição Detalhada</p>
-        <input type="text" placeholder="Digite aqui a Descrição (max de 500 caracteres)">
-      </div>
+                <div class="campo">
+                    <p class="titulo">Prazo de finalização</p>
+                    <p id="detalhe-prazo"></p>
+                </div>
 
-      <br>
-      
-      <button id="botaoCadastrar">Cadastrar Demanda</button>
+                <br>
+
+                <h2>Comentários</h2>
+                <div id="comentarios-lista" style="border: 1px solid #ccc; padding: 1rem; margin-bottom: 1rem;">
+                    <p>Carregando comentários...</p>
+                </div>
+
+                <div id="nova-comentario-area" style="margin-bottom: 1rem;">
+                    <textarea id="novoComentarioTexto" placeholder="Digite seu comentário..." rows="3" style="width: 100%;"></textarea>
+                    <br>
+                    <button id="btnEnviarComentario">Enviar comentário</button>
+                </div>
+
+                <h2>Histórico de Alterações</h2>
+                <div id="historico-lista" style="border: 1px solid #ccc; padding: 1rem;">
+                    <p>Carregando histórico...</p>
+                </div>
+            </div>
+
+            <script>
+              const usuario = exigirLogin();
+              if (!usuario) {
+                throw new Error("Usuário não logado");
+              }
+
+              const params = new URLSearchParams(window.location.search);
+              const demandaId = params.get("id");
+
+              if (!demandaId) {
+                document.getElementById("erro-mensagem").textContent = "ID da demanda não informado.";
+                document.getElementById("aviso-erro").style.display = "block";
+              }
+
+              const API_BASE = "http://localhost:3000";
+
+              async function carregarDetalhes() {
+                try {
+                  const res = await fetch(`${API_BASE}/demandas/${demandaId}`, {
+                    headers: headersApi(),
+                  });
+                  if (!res.ok) {
+                    document.getElementById("erro-mensagem").textContent = `Erro ao carregar demanda: ${res.status}`;
+                    document.getElementById("aviso-erro").style.display = "block";
+                    return;
+                  }
+                  const d = await res.json();
+
+                  document.getElementById("detalhe-titulo").textContent = d.titulo || d.TITULO;
+                  document.getElementById("detalhe-tipo").textContent = d.tipo || d.TIPO;
+                  document.getElementById("detalhe-prioridade").textContent = d.prioridade || d.PRIORIDADE;
+                  document.getElementById("detalhe-status").textContent = d.status || d.STATUS;
+                  document.getElementById("detalhe-projeto").textContent = d.projeto || "Não informado";
+                  document.getElementById("detalhe-responsavel").textContent = d.responsavel || "Não atribuído";
+                  document.getElementById("detalhe-descricao").textContent = d.descricao || d.DESCRICAO || "";
+                  document.getElementById("detalhe-dataCriacao").textContent = d.dataCriacao || d.DATA_CRIACAO || "";
+                  document.getElementById("detalhe-prazo").textContent = d.prazo || d.PRAZO || "Sem prazo";
+
+                  document.getElementById("cardDemanda").style.display = "block";
+                } catch (erro) {
+                  document.getElementById("erro-mensagem").textContent = "Não foi possível conectar ao servidor.";
+                  document.getElementById("aviso-erro").style.display = "block";
+                }
+              }
+
+              async function carregarComentarios() {
+                try {
+                  const res = await fetch(`${API_BASE}/demandas/${demandaId}/comentarios`, {
+                    headers: headersApi(),
+                  });
+                  if (!res.ok) {
+                    document.getElementById("comentarios-lista").innerHTML = "<p>Erro ao carregar comentários.</p>";
+                    return;
+                  }
+                  const comentarios = await res.json();
+                  const container = document.getElementById("comentarios-lista");
+                  container.innerHTML = "";
+
+                  if (comentarios.length === 0) {
+                    container.innerHTML = "<p>Nenhum comentário.</p>";
+                    return;
+                  }
+
+                  comentarios.forEach((c) => {
+                    const div = document.createElement("div");
+                    div.style.borderBottom = "1px solid #eee";
+                    div.style.padding = "0.5rem 0";
+                    div.innerHTML = `
+                      <strong>${c.usuarioNome || "Usuário"}</strong> - ${c.dataHora || c.DATA_HORA}<br>
+                      ${c.texto || c.TEXTO}
+                    `;
+                    container.appendChild(div);
+                  });
+                } catch (erro) {
+                  document.getElementById("comentarios-lista").innerHTML = "<p>Erro ao carregar comentários.</p>";
+                }
+              }
+
+              async function carregarHistorico() {
+                try {
+                  const res = await fetch(`${API_BASE}/demandas/${demandaId}/historico`, {
+                    headers: headersApi(),
+                  });
+                  if (!res.ok) {
+                    document.getElementById("historico-lista").innerHTML = "<p>Erro ao carregar histórico.</p>";
+                    return;
+                  }
+                  const historico = await res.json();
+                  const container = document.getElementById("historico-lista");
+                  container.innerHTML = "";
+
+                  if (historico.length === 0) {
+                    container.innerHTML = "<p>Nenhuma alteração registrada.</p>";
+                    return;
+                  }
+
+                  historico.forEach((h) => {
+                    const div = document.createElement("div");
+                    div.style.borderBottom = "1px solid #eee";
+                    div.style.padding = "0.5rem 0";
+                    div.innerHTML = `
+                      <strong>${h.usuarioNome || "Usuário"}</strong> alterou <em>${h.campoAlterado || h.CAMPO_ALTERADO}</em> - ${h.dataHora || h.DATA_HORA}<br>
+                      De: ${h.valorAnterior || h.VALOR_ANTERIOR || "—"} → Para: ${h.valorNovo || h.VALOR_NOVO || "—"}
+                    `;
+                    container.appendChild(div);
+                  });
+                } catch (erro) {
+                  document.getElementById("historico-lista").innerHTML = "<p>Erro ao carregar histórico.</p>";
+                }
+              }
+
+              async function enviarComentario() {
+                const texto = document.getElementById("novoComentarioTexto").value.trim();
+                if (!texto) {
+                  alert("Digite um comentário.");
+                  return;
+                }
+
+                try {
+                  const res = await fetch(`${API_BASE}/demandas/${demandaId}/comentarios`, {
+                    method: "POST",
+                    headers: headersApi(),
+                    body: JSON.stringify({ usuarioId: usuario.id, texto }),
+                  });
+                  if (res.ok) {
+                    document.getElementById("novoComentarioTexto").value = "";
+                    carregarComentarios();
+                  } else {
+                    const erro = await res.json().catch(() => ({}));
+                    alert("Erro ao enviar comentário: " + (erro.erro || erro.mensagem || res.status));
+                  }
+                } catch (erro) {
+                  alert("Não foi possível conectar ao servidor.");
+                }
+              }
+
+              document.getElementById("btnEnviarComentario").addEventListener("click", enviarComentario);
+
+              carregarDetalhes();
+              carregarComentarios();
+              carregarHistorico();
+            </script>
+        </main>
     </div>
-
-    <script src="Validação da demanda.js"></script>
-    
 </body>
 </html>

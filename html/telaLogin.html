@@ -1,36 +1,30 @@
-<!-- Matheus Augusto Papa Batista -->
-<!-- Tela de Login: formulário com campos de e-mail e senha, validação em JS e envio para a API -->
+<!--Matheus Augusto Papa Batista-->
+
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="../css/styleTelaLogin.css">
-    <!-- Script de autenticação (sessionStorage, login na API) -->
+    <link rel="stylesheet" href="../css/styleBase.css?v=2">
+    <link rel="stylesheet" href="../css/styleTelaLogin.css?v=2">
     <script src="../js/auth.js"></script>
-    <!-- Script de validação e envio do formulário de login -->
     <script src="../js/scriptTelaLogin.js" defer></script>
-    <title>Tela de Login</title>
+    <title>Login</title>
 </head>
 <body>
-    <!-- Container centralizado da caixa de login -->
-    <div id="caixaLogin" class="">
+    <div id="caixaLogin">
         <h1>Login</h1>
         <form id="formLogin" novalidate>
-            <!-- Campo de e-mail com exibição de erro abaixo -->
             <label for="email">Email</label>
             <input type="email" name="email" id="email" placeholder="Digite seu e-mail" autocomplete="email">
-            <div class="alert d-none col-8 text-center mx-auto" id="erroEmail" role="alert"></div>
+            <div class="alert-erro" id="erroEmail" role="alert"></div>
 
-            <!-- Campo de senha com exibição de erro abaixo -->
             <label for="senha">Senha</label>
             <input type="password" name="senha" id="senha" placeholder="Digite sua senha" autocomplete="current-password">
-            <div class="alert d-none col-8 text-center mx-auto" id="erroSenha" role="alert"></div>
+            <div class="alert-erro" id="erroSenha" role="alert"></div>
 
-            <a href="" target="_blank" id="esqueceuSenha">Esqueceu a senha</a>
+            <a href="#" id="esqueceuSenha">Esqueceu a senha</a>
 
-            <!-- Botão de envio do formulário -->
             <div id="botaoConteiner"><button type="submit">Login</button></div>
         </form>
     </div>

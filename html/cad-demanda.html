@@ -1,108 +1,192 @@
-<!-- Luis Gustavo Fortunato Filho -->
+<!--Luis Gustavo Fortunato Filho-->
 
 <!DOCTYPE html>
-
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cadastro Demanda</title>
-    <link rel="stylesheet" href="../css/styleCad-Demanda.css">
+    <title>Cadastro de Demanda</title>
+    <link rel="stylesheet" href="../css/styleBase.css?v=2">
+    <link rel="stylesheet" href="../css/styleCad-Demanda.css?v=2">
+    <script src="../js/auth.js"></script>
     <script src="../js/VRF_ cad_demanda.js" defer></script>
 </head>
 <body>
+    <div class="app">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <span class="brand-mark">D</span>
+                <span>Demandas</span>
+            </div>
+            <nav class="nav">
+                <a class="nav-item" href="dashboard.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                    Visão Geral
+                </a>
+                <a class="nav-item" href="listagem.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>
+                    Demandas
+                </a>
+                <a class="nav-item ativo" href="cad-demanda.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>
+                    Cadastro
+                </a>
+                <button class="nav-item btn-sair" onclick="deslogar()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4l5 5v11H5v2zM16 19l5-5-5-5"/></svg>
+                    Sair
+                </button>
+            </nav>
+        </aside>
 
-<div id="caixaDemanda">
+        <!-- Conteúdo principal -->
+        <main class="main">
+            <div class="topo">
+                <div>
+                    <h1>Cadastro de Demanda</h1>
+                    <p>Preencha os dados abaixo para cadastrar uma nova demanda.</p>
+                </div>
+            </div>
 
-<div id="cabecalhoDemanda">
-    <h1>Cadastro de Demanda</h1>
-</div>
+            <div id="mensagemBloqueio" style="display:none; padding: 1rem; background: #ffe5e5; border: 1px solid #ff0000; color: #ff0000; border-radius: var(--radius-md); margin-bottom: 1rem;">
+                <strong>Acesso negado:</strong> somente Administrador e Líder de Projeto podem cadastrar demandas.
+            </div>
 
-<form id="corpoDemanda">
+            <div id="caixaDemanda">
+                <form id="corpoDemanda">
+                    <div class="campo">
+                        <label>Projeto <span class="obrigatorio">*</span></label>
+                        <select id="projeto">
+                            <option value="">Carregando projetos...</option>
+                        </select>
+                        <span id="erroProjeto"></span>
+                    </div>
 
-    <div class="campo">
-        <label>Projeto <span class="obrigatorio">*</span></label>
-        <select id="projeto">
-            <option value="">Selecione um projeto</option>
-            <option value="Desenvolvimento (DEV)">Desenvolvimento (DEV)</option>
-        </select>
-        <span id="erroProjeto"></span>
+                    <div class="campo">
+                        <label>Tipo da demanda <span class="obrigatorio">*</span></label>
+                        <select id="tipoDemanda">
+                            <option value="">Selecione o tipo</option>
+                            <option value="Tarefa">Tarefa</option>
+                            <option value="Defeito">Defeito</option>
+                            <option value="Melhoria">Melhoria</option>
+                            <option value="Documentação">Documentação</option>
+                        </select>
+                        <span id="erroTipoDemanda"></span>
+                    </div>
+
+                    <div class="campo full">
+                        <label>Título <span class="obrigatorio">*</span></label>
+                        <input type="text" id="titulo" placeholder="Resumo da demanda">
+                        <span id="erroTitulo"></span>
+                    </div>
+
+                    <div class="campo">
+                        <label>Data de início</label>
+                        <input type="date" id="datai">
+                        <span id="erroDatai"></span>
+                    </div>
+
+                    <div class="campo">
+                        <label>Prazo de finalização</label>
+                        <input type="date" id="prazo">
+                        <span id="erroPrazo"></span>
+                    </div>
+
+                    <div class="campo full">
+                        <label>Descrição</label>
+                        <textarea id="descricao" placeholder="Descreva a demanda com detalhes..."></textarea>
+                        <span id="erroDescricao"></span>
+                    </div>
+
+                    <div class="campo">
+                        <label>Responsável</label>
+                        <select id="responsavel">
+                            <option value="">Selecione o responsável</option>
+                        </select>
+                        <span id="erroResponsavel"></span>
+                    </div>
+
+                    <div class="campo">
+                        <label>Prioridade</label>
+                        <select id="prioridade">
+                            <option value="">Selecione a prioridade</option>
+                            <option value="Baixa">Baixa</option>
+                            <option value="Média">Média</option>
+                            <option value="Alta">Alta</option>
+                            <option value="Crítica">Crítica</option>
+                        </select>
+                        <span id="erroPrioridade"></span>
+                    </div>
+
+                    <div id="rodapeDemanda">
+                        <label style="margin-right: auto; font-size: 14px; color: var(--muted);">
+                            <input type="checkbox" id="criarOutra" style="width: auto; padding: 0;">
+                            Criar outra demanda
+                        </label>
+
+                        <button type="button" class="cancelar">Cancelar</button>
+                        <button type="submit" class="criar">Criar</button>
+                    </div>
+                </form>
+            </div>
+        </main>
     </div>
 
-    <div class="campo">
-        <label>Tipo da demanda <span class="obrigatorio">*</span></label>
-        <select id="tipoDemanda">
-            <option value="">Selecione o tipo</option>
-            <option value="Tarefa">Tarefa</option>
-            <option value="Defeito">Defeito</option>
-            <option value="Melhoria">Melhoria</option>
-            <option value="Documentação">Documentação</option>
-        </select>
-        <span id="erroTipoDemanda"></span>
-    </div>
+    <script>
+      // Bloqueia acesso à tela de cadastro se não for Admin ou Líder
+      const usuarioCad = exigirLogin();
+      if (!usuarioCad) {
+        // exigirLogin já redireciona
+      } else if (!podeCadastrarDemanda()) {
+        document.getElementById("mensagemBloqueio").style.display = "block";
+        document.getElementById("corpoDemanda").style.display = "none";
+        document.querySelector("#rodapeDemanda").style.display = "none";
+      } else {
+        // Carrega projetos da API para preencher o select
+        const selectProjeto = document.getElementById("projeto");
+        fetch("http://localhost:3000/projetos", {
+          headers: headersApi(),
+        })
+          .then(async (res) => {
+            if (!res.ok) {
+              selectProjeto.innerHTML = '<option value="">Erro ao carregar projetos</option>';
+              return;
+            }
+            const projetos = await res.json();
+            selectProjeto.innerHTML = '<option value="">Selecione um projeto</option>';
+            projetos.forEach((p) => {
+              const opt = document.createElement("option");
+              opt.value = p.id;
+              opt.textContent = p.nome;
+              selectProjeto.appendChild(opt);
+            });
+          })
+          .catch(() => {
+            selectProjeto.innerHTML = '<option value="">Erro ao carregar projetos</option>';
+          });
 
-    <div class="campo full">
-        <label>Título <span class="obrigatorio">*</span></label>
-        <input type="text" id="titulo" placeholder="Resumo da demanda">
-        <span id="erroTitulo"></span>
-    </div>
-
-    <div class="campo">
-        <label>Data de início</label>
-        <input type="date" id="datai">
-        <span id="erroDatai"></span>
-    </div>
-
-    <div class="campo">
-        <label>Prazo de finalização</label>
-        <input type="date" id="prazo">
-        <span id="erroPrazo"></span>
-    </div>
-
-    <div class="campo full">
-        <label>Descrição</label>
-        <textarea id="descricao" placeholder="Descreva a demanda com detalhes..."></textarea>
-        <span id="erroDescricao"></span>
-    </div>
-
-    <div class="campo">
-        <label>Responsável</label>
-        <select id="responsavel">
-            <option value="">Selecione o responsável</option>
-            <option value="Matheus">Matheus</option>
-            <option value="Luis">Luis</option>
-            <option value="Gabriela">Gabriela</option>
-            <option value="Daniel">Daniel</option>
-            <option value="Rafael">Rafael</option>
-        </select>
-        <span id="erroResponsavel"></span>
-    </div>
-
-    <div class="campo">
-        <label>Prioridade</label>
-        <select id="prioridade">
-            <option value="">Selecione a prioridade</option>
-            <option value="Baixa">Baixa</option>
-            <option value="Média">Média</option>
-            <option value="Alta">Alta</option>
-            <option value="Crítica">Crítica</option>
-        </select>
-        <span id="erroPrioridade"></span>
-    </div>
-
-    <div id="rodapeDemanda">
-        <label style="margin-right: auto; font-size: 14px; color: #555;">
-            <input type="checkbox" id="criarOutra" style="width: auto; padding: 0;">
-            Criar outra demanda
-        </label>
-
-        <button type="button" class="cancelar">Cancelar</button>
-        <button type="submit" class="criar">Criar</button>
-    </div>
-</form>
-
-
-</div>
-
+        // Carrega responsáveis da API para preencher o select
+        const selectResponsavel = document.getElementById("responsavel");
+        fetch("http://localhost:3000/usuarios", {
+          headers: headersApi(),
+        })
+          .then(async (res) => {
+            if (!res.ok) {
+              selectResponsavel.innerHTML = '<option value="">Erro ao carregar responsáveis</option>';
+              return;
+            }
+            const usuarios = await res.json();
+            usuarios.forEach((u) => {
+              const opt = document.createElement("option");
+              opt.value = u.id;
+              opt.textContent = u.nome;
+              selectResponsavel.appendChild(opt);
+            });
+          })
+          .catch(() => {
+            selectResponsavel.innerHTML = '<option value="">Erro ao carregar responsáveis</option>';
+          });
+      }
+    </script>
 </body>
 </html>

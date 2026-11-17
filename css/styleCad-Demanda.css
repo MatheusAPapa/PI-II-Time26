@@ -1,53 +1,24 @@
-/*Luis Gustavo Fortunato Filho*/
+/*Luis Gustavo Fortunato Filho - Ajustado ao padrão Dashboard*/
 
+/* Remover reset de body (gerenciado pelo styleBase) */
 body {
-    font-family: Arial, Helvetica, sans-serif;
-    background-color: rgba(146, 139, 139, 0.767);
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 40px 0;
+    background-color: var(--bg);
 }
 
 #caixaDemanda {
-    width: 60%;
-    min-height: 400px;
+    width: 100%;
     max-width: 900px;
-    background-color: rgb(245, 241, 241);
-    border-radius: 18px;
+    background-color: var(--surface);
+    border-radius: var(--radius-lg);
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
 }
 
 #cabecalhoDemanda {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 24px 32px 16px;
-    border-bottom: 2px solid rgba(146, 139, 139, 0.3);
-}
-
-#cabecalhoDemanda h1 {
-    font-size: 28px;
-    margin: 0;
-}
-
-#cabecalhoDemanda button {
-    height: 36px;
-    padding: 0 14px;
-    border: none;
-    border-radius: 10px;
-    color: rgb(224, 224, 224);
-    background-color: rgba(54, 10, 252, 0.795);
-    font-size: 14px;
-    font-weight: bolder;
-    cursor: pointer;
-}
-
-#cabecalhoDemanda button:hover {
-    background-color: rgba(44, 1, 236, 0.904);
+    display: none; /* Cabeçalho agora fica no topo do .main */
 }
 
 #corpoDemanda {
@@ -70,11 +41,11 @@ body {
     font-size: 15px;
     font-weight: bold;
     margin-bottom: 6px;
-    color: #333;
+    color: var(--ink-soft);
 }
 
 .campo label span.obrigatorio {
-    color: rgba(54, 10, 252, 0.795);
+    color: var(--brand-2);
 }
 
 .campo input,
@@ -82,10 +53,18 @@ body {
 .campo textarea {
     padding: 14px;
     font-size: 16px;
-    border: 2px solid gray;
-    border-radius: 5px;
-    background-color: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--bg);
+    color: var(--ink);
     font-family: inherit;
+}
+
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+    outline: 2px solid var(--brand-2);
+    border-color: var(--brand-2);
 }
 
 .campo textarea {
@@ -99,7 +78,8 @@ body {
     align-items: center;
     gap: 16px;
     padding: 20px 32px;
-    border-top: 2px solid rgba(146, 139, 139, 0.3);
+    border-top: 1px solid var(--border);
+    background-color: var(--bg);
 }
 
 #rodapeDemanda button {
@@ -110,24 +90,25 @@ body {
     font-size: 16px;
     font-weight: bolder;
     cursor: pointer;
+    transition: background .15s ease;
 }
 
 #rodapeDemanda .cancelar {
-    background-color: rgb(224, 224, 224);
-    color: #333;
+    background-color: #e2e5f0;
+    color: var(--ink);
 }
 
 #rodapeDemanda .cancelar:hover {
-    background-color: rgb(200, 200, 200);
+    background-color: #d1d5e0;
 }
 
 #rodapeDemanda .criar {
-    color: rgb(224, 224, 224);
-    background-color: rgba(54, 10, 252, 0.795);
+    color: #fff;
+    background-color: var(--brand);
 }
 
 #rodapeDemanda .criar:hover {
-    background-color: rgba(44, 1, 236, 0.904);
+    background-color: var(--brand-2);
 }
 
 #rodapeDemanda .criar:active {

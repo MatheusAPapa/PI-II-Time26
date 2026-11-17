@@ -38,9 +38,10 @@
 */
 
 import { Router, Request, Response } from "express";
+import { autenticar, autorizar } from "../middleware/auth";
 import { consultar } from "../data/conexao";
 import { oracleDisponível } from "../BD";
-import { projetos, usuarios } from "../data/dados";
+import { demandas, projetos, usuarios, projetosDoUsuario, projetosDoUsuarioComBanco } from "../data/dados";
 import type { Demanda } from "../data/tipo";
 import {
   PRIORIDADES_VALIDAS,
@@ -110,38 +111,84 @@ function obterDataHoje(): string {
   return `${agora.getFullYear()}-${mes}-${dia}`;
 }
 
+/*
+  Verifica se uma data é feriado nacional consultando uma API externa.
+  Se a API estiver indisponível, permite o prazo (não bloqueia o cadastro)
+  mas registra o aviso no console.
+*/
+async function prazoEhFeriado(dataTexto: string): Promise<boolean> {
+  try {
+    const resposta = await fetch(`https://brasilapi.com.br/api/feriados/v1/${new Date().getFullYear()}`);
+    if (!resposta.ok) {
+      console.warn("API de feriados indisponível. Permitindo prazo sem verificação.");
+      return false;
+    }
+    const feriados = await resposta.json();
+    return feriados.some((f: any) => f.date === dataTexto);
+  } catch (erro) {
+    console.warn("Não foi possível consultar a API de feriados:", (erro as Error).message);
+    return false;
+  }
+}
+
+/*
+  Valida se a transição de status respeita o ciclo de vida do escopo:
+  Aberta → Em andamento
+  Em andamento → Em revisão
+  Em revisão → Concluída
+  Em revisão → Em andamento
+  Qualquer status → Cancelada (se não estiver concluída)
+  Bloqueado: Andamento → Concluída direto, Andamento → Aberta, Concluída → qualquer outra
+*/
+function transicaoStatusValida(statusAtual: string, novoStatus: string): boolean {
+  const transicoesPermitidas: Record<string, string[]> = {
+    Aberta: ["Em andamento", "Cancelada"],
+    "Em andamento": ["Em revisão", "Cancelada"],
+    "Em revisão": ["Concluída", "Em andamento", "Cancelada"],
+    Concluída: [],
+    Cancelada: [],
+  };
+
+  const permitidas = transicoesPermitidas[statusAtual];
+  if (!permitidas) return false;
+  return permitidas.includes(novoStatus);
+}
+
+/*
+  Verifica se o perfil do usuário tem permissão para realizar a transição de status.
+  Membro da Equipe só pode: Aberta → Em andamento e Em andamento → Em revisão.
+*/
+function perfilPodeMudarStatus(perfil: string, statusAtual: string, novoStatus: string): boolean {
+  if (perfil === "Administrador" || perfil === "Líder de Projeto") {
+    return transicaoStatusValida(statusAtual, novoStatus);
+  }
+  if (perfil === "Membro da Equipe") {
+    const permitidasParaMembro: Record<string, string[]> = {
+      Aberta: ["Em andamento"],
+      "Em andamento": ["Em revisão"],
+    };
+    const permitidas = permitidasParaMembro[statusAtual];
+    if (!permitidas) return false;
+    return permitidas.includes(novoStatus);
+  }
+  return false;
+}
+
 // Rota: POST /demandas
 
-router.post("/demandas", async (req: Request, res: Response) => {
+router.post("/demandas", autenticar, autorizar("Administrador", "Líder de Projeto"), async (req: Request, res: Response) => {
   try {
-    // Pega o ID do usuário enviado no cabeçalho da requisição
-    const usuarioId = req.headers["x-usuario-id"]
-      ? Number(req.headers["x-usuario-id"])
-      : null;
-
-    // Busca o usuário para saber o perfil (Oracle ou memória)
-    let usuarioLogado: any = null;
-    if (oracleDisponível) {
-      try {
-        const usuariosBanco = await consultar<any>(`SELECT ID, NOME, PERFIL FROM USUARIOS WHERE ID = ${usuarioId}`);
-        usuarioLogado = usuariosBanco[0] || null;
-      } catch {
-        usuarioLogado = usuarios.find((u) => u.id === usuarioId);
-      }
-    } else {
-      usuarioLogado = usuarios.find((u) => u.id === usuarioId);
-    }
-
-    // Se não tem usuário logado, bloqueia
+    // Usuário já autenticado pelo middleware (disponível em req.usuario)
+    const usuarioLogado = (req as any).usuario;
     if (!usuarioLogado) {
       return res.status(401).json({ erro: "Você precisa estar logado para cadastrar demandas." });
     }
 
     // Só Administrador e Líder de Projeto podem criar demandas
-    const perfil = usuarioLogado.perfil ?? usuarioLogado.PERFIL;
+    const perfil = usuarioLogado.perfil;
     console.log("DEBUG: usuarioLogado =", JSON.stringify(usuarioLogado), "perfil =", perfil);
     if (perfil !== "Administrador" && perfil !== "Líder de Projeto") {
-      return res.status(403).json({ erro: "Você não tem permissão para cadastrar demandas.", debug: { perfil, usuarioId } });
+      return res.status(403).json({ erro: "Você não tem permissão para cadastrar demandas.", debug: { perfil, usuarioId: usuarioLogado.id } });
     }
 
     // Se a requisição vier sem corpo, usamos um objeto vazio para não quebrar.
@@ -184,7 +231,7 @@ router.post("/demandas", async (req: Request, res: Response) => {
     } else {
       if (oracleDisponível) {
         try {
-          const projetosBanco = await consultar<any>(`SELECT ID FROM PROJETOS WHERE ID = ${Number(corpo.projetoId)}`);
+          const projetosBanco = await consultar<any>(`SELECT ID FROM PROJETOS WHERE ID = :projetoId`, { projetoId: Number(corpo.projetoId) });
           if (projetosBanco.length === 0) {
             erros.push(`O projeto com id "${corpo.projetoId}" não existe.`);
           }
@@ -209,7 +256,7 @@ router.post("/demandas", async (req: Request, res: Response) => {
     if (temResponsavel) {
       if (oracleDisponível) {
         try {
-          const usuariosBanco = await consultar<any>(`SELECT ID FROM USUARIOS WHERE ID = ${Number(corpo.responsavelId)}`);
+          const usuariosBanco = await consultar<any>(`SELECT ID FROM USUARIOS WHERE ID = :responsavelId`, { responsavelId: Number(corpo.responsavelId) });
           if (usuariosBanco.length === 0) {
             erros.push(`O responsável com id "${corpo.responsavelId}" não existe.`);
           }
@@ -236,7 +283,15 @@ router.post("/demandas", async (req: Request, res: Response) => {
       );
     }
 
-    // 6. Se houve qualquer erro, responde 400 e não cadastra nada
+    // 6. Prazo não pode ser feriado nacional (item 2.2.5 do escopo)
+    if (temPrazo && prazoValido(corpo.prazo)) {
+      const ehFeriado = await prazoEhFeriado(corpo.prazo);
+      if (ehFeriado) {
+        erros.push(`A data ${corpo.prazo} é feriado nacional. Não é possível definir como prazo.`);
+      }
+    }
+
+    // 7. Se houve qualquer erro, responde 400 e não cadastra nada
     if (erros.length > 0) {
       res.status(400).json({
         erro: "Dados inválidos.",
@@ -250,18 +305,26 @@ router.post("/demandas", async (req: Request, res: Response) => {
 
     if (oracleDisponível) {
       try {
-        const responsavelSql = temResponsavel ? Number(corpo.responsavelId) : "NULL";
-        const prazoSql = temPrazo ? `TO_DATE('${corpo.prazo}', 'YYYY-MM-DD')` : "NULL";
-
         await consultar<any>(`
           INSERT INTO DEMANDAS (
             TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS,
             PROJETO_ID, RESPONSAVEL_ID, DATA_CRIACAO, DATA_ATUALIZACAO, PRAZO
           ) VALUES (
-            '${corpo.titulo.trim()}', '${corpo.descricao.trim()}', '${corpo.tipo}', '${corpo.prioridade}', '${STATUS_INICIAL}',
-            ${Number(corpo.projetoId)}, ${responsavelSql}, TO_DATE('${hoje}', 'YYYY-MM-DD'), TO_DATE('${hoje}', 'YYYY-MM-DD'), ${prazoSql}
+            :titulo, :descricao, :tipo, :prioridade, :status,
+            :projetoId, :responsavelId, TO_DATE(:hoje, 'YYYY-MM-DD'), TO_DATE(:hoje, 'YYYY-MM-DD'),
+            CASE WHEN :prazo IS NOT NULL THEN TO_DATE(:prazo, 'YYYY-MM-DD') END
           )
-        `);
+        `, {
+          titulo: corpo.titulo.trim(),
+          descricao: corpo.descricao.trim(),
+          tipo: corpo.tipo,
+          prioridade: corpo.prioridade,
+          status: STATUS_INICIAL,
+          projetoId: Number(corpo.projetoId),
+          responsavelId: temResponsavel ? Number(corpo.responsavelId) : null,
+          hoje,
+          prazo: temPrazo ? corpo.prazo : null,
+        });
 
         // Busca a demanda recém-criada para retornar com o ID gerado
         const demandaCriada = await consultar<any>(`
@@ -332,22 +395,369 @@ router.post("/demandas", async (req: Request, res: Response) => {
 
 // Rota: GET /projetos
 
-router.get("/projetos", async (_req: Request, res: Response) => {
+router.get("/projetos", autenticar, async (_req: Request, res: Response) => {
   try {
+    const usuarioLogado = (_req as any).usuario;
+    if (!usuarioLogado) {
+      return res.status(401).json({ erro: "Você precisa estar logado para listar projetos." });
+    }
+
+    const perfil = usuarioLogado.perfil;
+    const idUsuario = usuarioLogado.id;
+
     if (oracleDisponível) {
       try {
-        const projetosBanco = await consultar<any>(`SELECT ID, NOME FROM PROJETOS`);
-        res.json(projetosBanco.map((p: any) => ({ id: p.ID, nome: p.NOME })));
+        let sql = `SELECT ID, NOME FROM PROJETOS`;
+        if (perfil !== "Administrador") {
+          const projetosPermitidos = await projetosDoUsuarioComBanco(idUsuario, perfil);
+          if (projetosPermitidos.length === 0) {
+            return res.json([]);
+          }
+          const listaIds = projetosPermitidos.join(",");
+          sql = `SELECT ID, NOME FROM PROJETOS WHERE ID IN (${listaIds})`;
+        }
+        const projetosBanco = await consultar<any>(sql);
+        return res.json(projetosBanco.map((p: any) => ({ id: p.ID, nome: p.NOME })));
         return;
       } catch {
         // Fallback para memória abaixo
       }
     }
     // Fallback: usa dados em memória
-    res.json(projetos);
+    if (perfil === "Administrador") {
+      return res.json(projetos);
+    } else {
+      const idsPermitidos = projetosDoUsuario(idUsuario, perfil);
+      return res.json(projetos.filter((p) => idsPermitidos.includes(p.id)));
+    }
   } catch (erro) {
     console.error("Erro na rota GET /projetos:", erro);
-    res.json(projetos);
+    return res.json(projetos);
+  }
+});
+
+// Rota: PUT /demandas/:id - editar demanda existente
+router.put("/demandas/:id", autenticar, async (req: Request, res: Response) => {
+  try {
+    const id = Number(req.params.id);
+
+    // Usuário já autenticado pelo middleware (disponível em req.usuario)
+    const usuarioLogado = (req as any).usuario;
+    console.log("DEBUG PUT: id=", id, "usuarioLogado=", usuarioLogado);
+    if (!usuarioLogado) {
+      return res.status(401).json({ erro: "Você precisa estar logado para editar demandas." });
+    }
+
+    const perfil = usuarioLogado.perfil;
+
+    // Busca a demanda atual (Oracle primeiro, fallback em memória)
+    let demandaAtual: any = null;
+    try {
+      if (oracleDisponível) {
+        const linhas = await consultar<any>(`SELECT * FROM DEMANDAS WHERE ID = :id`, { id });
+        demandaAtual = linhas[0];
+      }
+      if (!demandaAtual) {
+        demandaAtual = demandas.find((d) => d.id === id) || null;
+      }
+    } catch {
+      demandaAtual = demandas.find((d) => d.id === id) || null;
+    }
+
+    if (!demandaAtual) {
+      return res.status(404).json({ erro: "Demanda não encontrada." });
+    }
+
+    const corpo = req.body ?? {};
+    const erros: string[] = [];
+
+    // Campos que podem ser atualizados
+    const camposPermitidos = ["titulo", "descricao", "tipo", "prioridade", "responsavelId", "prazo", "status"];
+    const camposEnviados = Object.keys(corpo).filter((k) => camposPermitidos.includes(k));
+
+    // CONTROLE DE ACESSO POR PERFIL (item 2.1 do escopo)
+    const idUsuario = usuarioLogado.id;
+    const respAtual = demandaAtual.RESPONSAVEL_ID ?? demandaAtual.responsavelId;
+    const projetoIdDemanda = demandaAtual.PROJETO_ID ?? demandaAtual.projetoId;
+
+    if (perfil === "Membro da Equipe") {
+      // Membro só edita demandas das quais é responsável
+      if (respAtual !== idUsuario) {
+        return res.status(403).json({ erro: "Membro da Equipe só pode editar demandas das quais é responsável." });
+      }
+      // Membro só pode alterar o status (transições restritas), nada mais
+      const camposEnviadosMembro = camposEnviados.filter((k) => k === "status");
+      if (camposEnviados.length !== camposEnviadosMembro.length) {
+        return res.status(403).json({ erro: "Membro da Equipe só pode alterar o status da demanda." });
+      }
+    } else if (perfil === "Líder de Projeto") {
+      // Líder só edita demandas de projetos aos quais está vinculado
+      const projetosPermitidos = projetosDoUsuario(idUsuario, perfil);
+      if (!projetosPermitidos.includes(projetoIdDemanda)) {
+        return res.status(403).json({ erro: "Líder de Projeto só pode editar demandas de projetos aos quais está vinculado." });
+      }
+    }
+
+    if (camposEnviados.length === 0) {
+      erros.push('Nenhum campo válido para atualização foi enviado.');
+    }
+
+    // Validar tipo se enviado
+    if (corpo.tipo && !(TIPOS_VALIDOS as readonly string[]).includes(corpo.tipo)) {
+      erros.push(`O tipo "${corpo.tipo}" é inválido.`);
+    }
+
+    // Validar prioridade se enviado
+    if (corpo.prioridade && !(PRIORIDADES_VALIDAS as readonly string[]).includes(corpo.prioridade)) {
+      erros.push(`A prioridade "${corpo.prioridade}" é inválida.`);
+    }
+
+    // Validar projeto se enviado
+    if (corpo.projetoId !== undefined) {
+      const projetoExiste = projetos.some((p) => p.id === Number(corpo.projetoId));
+      if (!projetoExiste) {
+        erros.push(`O projeto com id "${corpo.projetoId}" não existe.`);
+      }
+    }
+
+    // Validar responsável se enviado
+    if (corpo.responsavelId !== undefined && corpo.responsavelId !== null) {
+      const usuarioExiste = usuarios.some((u) => u.id === Number(corpo.responsavelId));
+      if (!usuarioExiste) {
+        erros.push(`O responsável com id "${corpo.responsavelId}" não existe.`);
+      }
+      // Membro da Equipe não pode atribuir/alterar responsável
+      if (perfil === "Membro da Equipe") {
+        erros.push('Membro da Equipe não pode alterar responsável.');
+      }
+    }
+
+    // Validar prioridade - Membro da Equipe não pode alterar
+    if (corpo.prioridade !== undefined && perfil === "Membro da Equipe") {
+      erros.push('Membro da Equipe não pode alterar prioridade.');
+    }
+
+    // Validar transição de status
+    let statusAtual = demandaAtual.STATUS ?? demandaAtual.status;
+    if (corpo.status !== undefined && corpo.status !== statusAtual) {
+      if (!transicaoStatusValida(statusAtual, corpo.status)) {
+        erros.push(`Transição de status inválida: de "${statusAtual}" para "${corpo.status}".`);
+      }
+      if (!perfilPodeMudarStatus(perfil, statusAtual, corpo.status)) {
+        erros.push(`Seu perfil "${perfil}" não pode fazer essa transição de status.`);
+      }
+    }
+
+    // Validar prazo (feriado) se enviado
+    if (corpo.prazo !== undefined && corpo.prazo !== null) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(corpo.prazo)) {
+        erros.push('O campo "prazo" deve estar no formato AAAA-MM-DD.');
+      } else {
+        const ehFeriado = await prazoEhFeriado(corpo.prazo);
+        if (ehFeriado) {
+          erros.push(`A data ${corpo.prazo} é feriado nacional. Não é possível definir como prazo.`);
+        }
+      }
+    }
+
+    if (erros.length > 0) {
+      return res.status(400).json({ erro: "Dados inválidos.", detalhes: erros });
+    }
+
+    const hoje = obterDataHoje();
+
+    if (oracleDisponível) {
+      try {
+        await consultar<any>(`
+          UPDATE DEMANDAS
+          SET TITULO = NVL(:titulo, TITULO),
+              DESCRICAO = NVL(:descricao, DESCRICAO),
+              TIPO = NVL(:tipo, TIPO),
+              PRIORIDADE = NVL(:prioridade, PRIORIDADE),
+              STATUS = NVL(:status, STATUS),
+              PROJETO_ID = NVL(:projetoId, PROJETO_ID),
+              RESPONSAVEL_ID = NVL(:responsavelId, RESPONSAVEL_ID),
+              DATA_ATUALIZACAO = TO_DATE(:hoje, 'YYYY-MM-DD'),
+              PRAZO = CASE WHEN :prazo IS NOT NULL THEN TO_DATE(:prazo, 'YYYY-MM-DD') ELSE PRAZO END
+            WHERE ID = :id
+        `, {
+          titulo: corpo.titulo?.trim() ?? null,
+          descricao: corpo.descricao?.trim() ?? null,
+          tipo: corpo.tipo ?? null,
+          prioridade: corpo.prioridade ?? null,
+          status: corpo.status ?? null,
+          projetoId: corpo.projetoId !== undefined ? Number(corpo.projetoId) : null,
+          responsavelId: corpo.responsavelId !== undefined ? Number(corpo.responsavelId) : null,
+          hoje,
+          prazo: corpo.prazo ?? null,
+          id,
+        });
+
+        // Registra histórico de alterações nos campos que mudaram
+        const camposParaHistorico: Array<{ campo: string; valorAnterior: any; valorNovo: any }> = [];
+        if (corpo.status !== undefined && corpo.status !== statusAtual) {
+          camposParaHistorico.push({ campo: "status", valorAnterior: statusAtual, valorNovo: corpo.status });
+        }
+        if (corpo.responsavelId !== undefined) {
+          const respAnt = demandaAtual.RESPONSAVEL_ID ?? demandaAtual.responsavelId;
+          camposParaHistorico.push({ campo: "responsavel", valorAnterior: respAnt, valorNovo: corpo.responsavelId });
+        }
+        if (corpo.prioridade !== undefined && corpo.prioridade !== (demandaAtual.PRIORIDADE ?? demandaAtual.prioridade)) {
+          camposParaHistorico.push({ campo: "prioridade", valorAnterior: demandaAtual.PRIORIDADE ?? demandaAtual.prioridade, valorNovo: corpo.prioridade });
+        }
+        if (corpo.prazo !== undefined) {
+          const prazoAnt = demandaAtual.PRAZO ?? demandaAtual.prazo;
+          camposParaHistorico.push({ campo: "prazo", valorAnterior: prazoAnt, valorNovo: corpo.prazo });
+        }
+
+        for (const h of camposParaHistorico) {
+          await consultar<any>(`
+            INSERT INTO HISTORICO_ALTERACOES (DEMANDA_ID, USUARIO_ID, CAMPO_ALTERADO, VALOR_ANTERIOR, VALOR_NOVO)
+            VALUES (:id, :idUsuario, :campo, :valorAnterior, :valorNovo)
+          `, {
+            id,
+            idUsuario,
+            campo: h.campo,
+            valorAnterior: h.valorAnterior !== null ? String(h.valorAnterior) : null,
+            valorNovo: h.valorNovo !== null ? String(h.valorNovo) : null,
+          });
+        }
+
+        const demandaAtualizada = await consultar<any>(`
+          SELECT ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS,
+                 PROJETO_ID, RESPONSAVEL_ID,
+                 TO_CHAR(DATA_CRIACAO, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_CRIACAO,
+                 TO_CHAR(DATA_ATUALIZACAO, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_ATUALIZACAO,
+                 TO_CHAR(PRAZO, 'YYYY-MM-DD') AS PRAZO
+            FROM DEMANDAS
+           WHERE ID = :id
+        `, { id });
+
+        const d = demandaAtualizada[0];
+        return res.status(200).json({
+          id: d.ID,
+          titulo: d.TITULO,
+          descricao: d.DESCRICAO,
+          tipo: d.TIPO,
+          prioridade: d.PRIORIDADE,
+          status: d.STATUS,
+          projetoId: d.PROJETO_ID,
+          responsavelId: d.RESPONSAVEL_ID,
+          dataCriacao: d.DATA_CRIACAO,
+          dataAtualizacao: d.DATA_ATUALIZACAO,
+          prazo: d.PRAZO,
+        });
+      } catch (erroOracle) {
+        console.error("Oracle falhou na atualização, usando memória:", erroOracle);
+      }
+    }
+
+    // Fallback memória
+    const idx = demandas.findIndex((d) => d.id === id);
+    if (idx !== -1) {
+      const d = demandas[idx];
+      if (corpo.titulo) d.titulo = corpo.titulo.trim();
+      if (corpo.descricao) d.descricao = corpo.descricao.trim();
+      if (corpo.tipo) d.tipo = corpo.tipo;
+      if (corpo.prioridade) d.prioridade = corpo.prioridade;
+      if (corpo.status) d.status = corpo.status;
+      if (corpo.projetoId !== undefined) d.projetoId = Number(corpo.projetoId);
+      if (corpo.responsavelId !== undefined) d.responsavelId = corpo.responsavelId ? Number(corpo.responsavelId) : null;
+      if (corpo.prazo !== undefined) d.prazo = corpo.prazo ?? null;
+      d.dataAtualizacao = hoje;
+      return res.status(200).json(d);
+    }
+
+    return res.status(404).json({ erro: "Demanda não encontrada." });
+  } catch (erro) {
+    console.error("Erro na rota PUT /demandas/:id:", erro);
+    return res.status(500).json({ mensagem: "Erro ao editar a demanda." });
+  }
+});
+
+// Rota: PATCH /demandas/:id/cancelar - cancelar demanda (sem exclusão física)
+router.patch("/demandas/:id/cancelar", autenticar, autorizar("Administrador", "Líder de Projeto"), async (req: Request, res: Response) => {
+  try {
+    const id = Number(req.params.id);
+
+    // Usuário já autenticado pelo middleware (disponível em req.usuario)
+    const usuarioLogado = (req as any).usuario;
+    if (!usuarioLogado) {
+      return res.status(401).json({ erro: "Você precisa estar logado para cancelar demandas." });
+    }
+
+    const idUsuario = usuarioLogado.id;
+    const perfil = usuarioLogado.perfil;
+
+    let demandaAtual: any = null;
+    let projetoIdDemanda: number | null = null;
+    try {
+      if (oracleDisponível) {
+        const linhas = await consultar<any>(`SELECT STATUS, PROJETO_ID FROM DEMANDAS WHERE ID = :id`, { id });
+        demandaAtual = linhas[0];
+        projetoIdDemanda = linhas[0]?.PROJETO_ID ?? null;
+      }
+      if (!demandaAtual) {
+        demandaAtual = demandas.find((d) => d.id === id) || null;
+        projetoIdDemanda = demandaAtual?.projetoId ?? null;
+      }
+    } catch {
+      demandaAtual = demandas.find((d) => d.id === id) || null;
+      projetoIdDemanda = demandaAtual?.projetoId ?? null;
+    }
+
+    if (!demandaAtual) {
+      return res.status(404).json({ erro: "Demanda não encontrada." });
+    }
+
+    // Controle de acesso por perfil para cancelamento
+    if (perfil === "Líder de Projeto") {
+      const projetosPermitidos = await projetosDoUsuarioComBanco(idUsuario, perfil);
+      if (projetoIdDemanda === null || !projetosPermitidos.includes(projetoIdDemanda)) {
+        return res.status(403).json({ erro: "Líder de Projeto só pode cancelar demandas de projetos aos quais está vinculado." });
+      }
+    }
+
+    const statusAtual = demandaAtual.STATUS ?? demandaAtual.status;
+    if (statusAtual === "Concluída") {
+      return res.status(400).json({ erro: "Não é possível cancelar uma demanda já concluída." });
+    }
+    if (statusAtual === "Cancelada") {
+      return res.status(400).json({ erro: "Esta demanda já está cancelada." });
+    }
+
+    const hoje = obterDataHoje();
+
+    if (oracleDisponível) {
+      try {
+        await consultar<any>(`
+          UPDATE DEMANDAS
+          SET STATUS = 'Cancelada', DATA_ATUALIZACAO = TO_DATE(:hoje, 'YYYY-MM-DD')
+            WHERE ID = :id
+        `, { hoje, id });
+
+        await consultar<any>(`
+          INSERT INTO HISTORICO_ALTERACOES (DEMANDA_ID, USUARIO_ID, CAMPO_ALTERADO, VALOR_ANTERIOR, VALOR_NOVO)
+          VALUES (:id, :idUsuario, 'status', :valorAnterior, 'Cancelada')
+        `, { id, idUsuario, valorAnterior: statusAtual });
+
+        return res.status(200).json({ mensagem: "Demanda cancelada com sucesso.", id });
+      } catch (erroOracle) {
+        console.error("Oracle falhou no cancelamento, usando memória:", erroOracle);
+      }
+    }
+
+    const idx = demandas.findIndex((d) => d.id === id);
+    if (idx !== -1) {
+      demandas[idx].status = "Cancelada";
+      demandas[idx].dataAtualizacao = hoje;
+      return res.status(200).json({ mensagem: "Demanda cancelada com sucesso.", id });
+    }
+
+    return res.status(404).json({ erro: "Demanda não encontrada." });
+  } catch (erro) {
+    console.error("Erro na rota PATCH /demandas/:id/cancelar:", erro);
+    return res.status(500).json({ mensagem: "Erro ao cancelar a demanda." });
   }
 });
 

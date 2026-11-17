@@ -1,10 +1,13 @@
 /* Autor: Matheus Augusto Papa Batista */
 import { Router, Request, Response } from "express";
+import { consultar } from "../data/conexao";
+import { oracleDisponível } from "../BD";
 import { usuarios } from "../data/dados";
+import { autenticar, autorizar } from "../middleware/auth";
 
 const router = Router();
 
-router.post("/login", (req:Request, res:Response) => {
+router.post("/login", async (req:Request, res:Response) => {
     const {email, senha} = req.body;
 
     //verificando email e senha são strings e se eles existem
@@ -29,8 +32,31 @@ router.post("/login", (req:Request, res:Response) => {
         return res.status(400).json({erro: "A senha deve conter pelo menos 1 caractere especial ('#', '@', '_', '!')!"});
     }
 
-    //achando usuário na lista de usuários temporaria, enquanto não tem banco de dados
-    const usuario = usuarios.find((u) => u.email === email.trim() && u.senha === senha);
+    let usuario: any = null;
+
+    if (oracleDisponível) {
+        try {
+            const linhas = await consultar<any>(
+                `SELECT ID, NOME, EMAIL, SENHA, PERFIL FROM USUARIOS WHERE EMAIL = :email`,
+                { email: email.trim() }
+            );
+            if (linhas.length > 0) {
+                const u = linhas[0];
+                if (u.SENHA === senha) {
+                    usuario = { id: u.ID, nome: u.NOME, email: u.EMAIL, perfil: u.PERFIL };
+                }
+            }
+        } catch {
+            // Fallback para memória abaixo
+        }
+    }
+
+    if (!usuario) {
+        usuario = usuarios.find((u) => u.email === email.trim() && u.senha === senha);
+    }
+
+    console.log("DEBUG LOGIN: email=", email.trim(), "usuarioEncontrado=", usuario ? { id: usuario.id, nome: usuario.nome, perfil: usuario.perfil } : null);
+
     //verificando ususário
     if(!usuario) {
         return res.status(401).json({erro: "Email ou senha inválidos"});
@@ -44,7 +70,7 @@ router.post("/login", (req:Request, res:Response) => {
     });
 });
 
-router.get("/usuarios", (req:Request, res:Response) => {
+router.get("/usuarios", autenticar, autorizar("Administrador"), (req:Request, res:Response) => {
     //achando o usuário específico
     const lista = usuarios.map((u) => ({
         id: u.id,
@@ -56,7 +82,7 @@ router.get("/usuarios", (req:Request, res:Response) => {
     return res.status(200).json(lista);
 });
 
-router.get("/usuarios/:id", (req:Request, res:Response) => {
+router.get("/usuarios/:id", autenticar, autorizar("Administrador"), (req:Request, res:Response) => {
     //achando o usuário
     const id_usuario = Number(req.params.id);
     const usuario = usuarios.find((u) => u.id === id_usuario);

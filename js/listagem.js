@@ -6,28 +6,45 @@ if (!usuario) {
   throw new Error("Usuário não logado");
 }
 
-// Dados de teste 
-const dadosProvisorios = [
-    { id: 1, titulo: "Corrigir erro no Login", tipo: "Defeito", prioridade: "Crítica", status: "Aberta", projeto: "Portal Web", responsavel: "João Silva", dataCriacao: "10/08/2026", prazoFinalizacao: "15/09/2026" },
-    { id: 2, titulo: "Documentação da API", tipo: "Documentação", prioridade: "Baixa", status: "Em andamento", projeto: "API Gateway", responsavel: "Maria Santos", dataCriacao: "08/08/2026", prazoFinalizacao: "22/10/2026" },
-    { id: 3, titulo: "Criar relatório de vendas", tipo: "Tarefa", prioridade: "Média", status: "Aberta", projeto: "Dashboard BI", responsavel: "João Silva", dataCriacao: "12/08/2026", prazoFinalizacao: "30/09/2026" },
-    { id: 4, titulo: "Ajustar layout do menu", tipo: "Melhoria", prioridade: "Alta", status: "Concluída", projeto: "Portal Web", responsavel: "Ana Souza", dataCriacao: "01/08/2026", prazoFinalizacao: "10/08/2026" },
-    { id: 5, titulo: "Configurar banco de dados", tipo: "Tarefa", prioridade: "Crítica", status: "Em andamento", projeto: "API Gateway", responsavel: "Carlos Lima", dataCriacao: "05/08/2026", prazoFinalizacao: "20/08/2026" }
-];
-
 // Seleciona os elementos do HTML
 const campoBusca = document.querySelector("#campoBusca");
 const btnBuscar = document.querySelector("#btnBuscar");
 const erroBusca = document.querySelector("#erroBusca");
+const btnNovaDemanda = document.querySelector("#btnNovaDemanda");
+
+// Oculta o botão de nova demanda se o usuário não for Admin ou Líder
+if (!podeCadastrarDemanda()) {
+  btnNovaDemanda.style.display = "none";
+}
 
 const selectStatus = document.querySelector("#selectStatus");
 const selectResponsavel = document.querySelector("#selectResponsavel");
 const btnLimpar = document.querySelector("#btnLimpar");
 
-// Assim que a página abre, busca as demandas
+// Assim que a página abre, busca as demandas e os responsáveis
 document.addEventListener("DOMContentLoaded", function () {
     carregarDemandas();
+    carregarResponsaveis();
 });
+
+// Carrega os usuários para o select de filtro de responsável
+async function carregarResponsaveis() {
+    try {
+        const resposta = await fetch("http://localhost:3000/usuarios", {
+            headers: headersApi(),
+        });
+        if (!resposta.ok) return;
+        const usuarios = await resposta.json();
+        usuarios.forEach((u) => {
+            const opt = document.createElement("option");
+            opt.value = u.nome;
+            opt.textContent = u.nome;
+            selectResponsavel.appendChild(opt);
+        });
+    } catch (erro) {
+        console.error("Erro ao carregar responsáveis:", erro);
+    }
+}
 
 // Busca a lista de demanda do servidor
 async function carregarDemandas(filtros = {}) {
@@ -50,31 +67,17 @@ async function carregarDemandas(filtros = {}) {
             throw new Error(erroData.mensagem || `Erro na API: status ${resposta.status}`);
         }
 
-        // Pega a lista de demandas em JSON devolvida pela API
-        const demandas = await resposta.json();
+        // Pega a lista de demandas em JSON devolvida pela API (formato: { quantidade, demandas: [] })
+        const dados = await resposta.json();
+        const listaDemandas = dados.demandas || dados;
 
         // Chama a função para desenhar na tabela
-        montarTabela(demandas);
+        montarTabela(listaDemandas);
 
     } catch (erro) {
-        // Se API estiver com problema, carrega dados provisórios 
-        let resultado = dadosProvisorios;
-
-        // Aplica o filtro local nos dados provisórios
-        if (filtros.busca) {
-            resultado = resultado.filter(item => 
-                item.titulo.toLowerCase().includes(filtros.busca.toLowerCase()) || 
-                String(item.id).includes(filtros.busca)
-            );
-        }
-        if (filtros.status) {
-            resultado = resultado.filter(item => item.status === filtros.status);
-        }
-        if (filtros.responsavel) {
-            resultado = resultado.filter(item => item.responsavel === filtros.responsavel);
-        }
-
-        montarTabela(resultado);
+        // Se API estiver com problema, exibe erro ao usuário
+        erroBusca.innerText = "Não foi possível conectar ao servidor. Verifique se a API está em execução.";
+        corpoTabela.innerHTML = `<tr><td colspan="10" style="text-align: center;">Erro ao carregar demandas.</td></tr>`;
     }
 }
 
@@ -94,6 +97,16 @@ function montarTabela(dados) {
         let item = dados[i];
         let linha = document.createElement("tr");
 
+        // Verifica se o usuário pode editar esta demanda
+        const podeEditar = podeEditarDemanda(item.responsavelId);
+
+        let botoesAcao = `
+            <button class="btn-ver" onclick="window.location.href='detalhesDaDemanda.html?id=${item.id}'">Ver</button>
+        `;
+        if (podeEditar) {
+            botoesAcao += `<button class="btn-editar" onclick="window.location.href='ed-demanda.html?id=${item.id}'">Editar</button>`;
+        }
+
         linha.innerHTML = `
             <td>00${item.id}</td>
             <td>${item.titulo}</td>
@@ -103,11 +116,9 @@ function montarTabela(dados) {
             <td>${item.projeto}</td>
             <td>${item.responsavel}</td>
             <td>${item.dataCriacao}</td>
-            <td>${item.prazoFinalizacao}</td>
+            <td>${item.prazo}</td>
             <td>
-                <!-- Redireciona para a tela de detalhes -->
-                <button class="btn-ver" onclick="window.location.href='detalhesDaDemanda.html?id=${item.id}'">Ver</button>
-                <button class="btn-editar" onclick="window.location.href='ed-demanda.html?id=${item.id}'">Editar</button>
+                ${botoesAcao}
             </td>
         `;
         corpoTabela.appendChild(linha);

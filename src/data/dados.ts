@@ -1,6 +1,8 @@
 // Rafael Salazar Ahumada Comitre
 
 import { Demanda, Projeto, Usuario } from "./tipo";
+import { consultar } from "./conexao";
+import { oracleDisponível } from "../BD";
 
 
 // Funções auxiliares para gerar datas relativas a hoje
@@ -36,6 +38,64 @@ export const projetos: Projeto[] = [
   { id: 3, nome: "Aplicativo de Biblioteca" },
 ];
 
+/*
+  Vinculação usuário → projetos (quais projetos cada usuário pode ver/gerenciar).
+  Não existe tabela PROJETO_USUARIO no banco ainda, então este mapa é usado como
+  referência tanto em memória quanto como filtro pós-consulta no Oracle.
+*/
+export const projetosPorUsuario: Record<number, number[]> = {
+  1: [1, 2, 3], // Ana (Administrador) - todos
+  2: [1, 2],    // Bruno (Líder de Projeto)
+  3: [1, 3],    // Carla (Líder de Projeto)
+  4: [2],       // Diego (Membro da Equipe)
+  5: [1],       // Elisa (Membro da Equipe)
+};
+
+/*
+  Devolve os IDs dos projetos aos qual o usuário está vinculado.
+  Administrador enxerga todos os projetos.
+  Versão síncrona: usa apenas o mapa em memória (fallback).
+*/
+export function projetosDoUsuario(usuarioId: number, perfil: string): number[] {
+  if (perfil === "Administrador") {
+    return projetos.map((p) => p.id);
+  }
+  return projetosPorUsuario[usuarioId] ?? [];
+}
+
+/*
+  Versão assíncrona: consulta o Oracle quando disponível, senão usa o mapa em memória.
+  Requer a tabela PROJETO_USUARIO no banco (criada no seed_oracle.sql).
+*/
+export async function projetosDoUsuarioComBanco(usuarioId: number, perfil: string): Promise<number[]> {
+  if (perfil === "Administrador") {
+    if (oracleDisponível) {
+      try {
+        const linhas = await consultar<any>(`SELECT ID FROM PROJETOS`);
+        return linhas.map((l: any) => Number(l.ID));
+      } catch {
+        // Fallback abaixo
+      }
+    }
+    return projetos.map((p) => p.id);
+  }
+
+  if (oracleDisponível) {
+    try {
+      const linhas = await consultar<any>(`SELECT PROJETO_ID FROM PROJETO_USUARIO WHERE USUARIO_ID = ${usuarioId}`);
+      if (linhas.length > 0) {
+        return linhas.map((l: any) => Number(l.PROJETO_ID));
+      }
+      // Se não há vínculo na tabela, retorna vazio (usuário não vinculado a nenhum projeto)
+      return [];
+    } catch {
+      // Fallback para memória abaixo
+    }
+  }
+
+  return projetosPorUsuario[usuarioId] ?? [];
+}
+
 
 // Usuários
 
@@ -44,35 +104,35 @@ export const usuarios: Usuario[] = [
     id: 1,
     nome: "Ana Souza",
     email: "ana.souza@pi2.com",
-    senha: "admin123",
+    senha: "Admin123!",
     perfil: "Administrador",
   },
   {
     id: 2,
     nome: "Bruno Lima",
     email: "bruno.lima@pi2.com",
-    senha: "lider123",
+    senha: "Lider123#",
     perfil: "Líder de Projeto",
   },
   {
     id: 3,
     nome: "Carla Mendes",
     email: "carla.mendes@pi2.com",
-    senha: "lider123",
+    senha: "Lider123#",
     perfil: "Líder de Projeto",
   },
   {
     id: 4,
     nome: "Diego Rocha",
     email: "diego.rocha@pi2.com",
-    senha: "membro123",
+    senha: "Membro123_",
     perfil: "Membro da Equipe",
   },
   {
     id: 5,
     nome: "Elisa Prado",
     email: "elisa.prado@pi2.com",
-    senha: "membro123",
+    senha: "Membro123_",
     perfil: "Membro da Equipe",
   },
 ];
@@ -96,7 +156,7 @@ export const demandas: Demanda[] = [
     responsavelId: 3,
     dataCriacao: dataHoraRelativa(-20),
     dataAtualizacao: dataHoraRelativa(-6),
-    prazo: dataRelativa(-5), // concluída, prazo no passado
+    prazo: dataRelativa(-5),
   },
   {
     id: 2,
@@ -106,10 +166,10 @@ export const demandas: Demanda[] = [
     prioridade: "Crítica",
     status: "Aberta",
     projetoId: 1,
-    responsavelId: null, // sem responsável (permitido)
+    responsavelId: null,
     dataCriacao: dataHoraRelativa(-2),
     dataAtualizacao: dataHoraRelativa(-2),
-    prazo: dataRelativa(2), // crítica + aberta + próxima do prazo
+    prazo: dataRelativa(2),
   },
   {
     id: 3,
@@ -122,7 +182,7 @@ export const demandas: Demanda[] = [
     responsavelId: 4,
     dataCriacao: dataHoraRelativa(-3),
     dataAtualizacao: dataHoraRelativa(-3),
-    prazo: dataRelativa(10), // prazo distante
+    prazo: dataRelativa(10),
   },
   {
     id: 4,
@@ -135,7 +195,7 @@ export const demandas: Demanda[] = [
     responsavelId: 5,
     dataCriacao: dataHoraRelativa(-7),
     dataAtualizacao: dataHoraRelativa(-1),
-    prazo: dataRelativa(3), // vence exatamente daqui a 3 dias
+    prazo: dataRelativa(3),
   },
   {
     id: 5,
@@ -148,136 +208,6 @@ export const demandas: Demanda[] = [
     responsavelId: 2,
     dataCriacao: dataHoraRelativa(-6),
     dataAtualizacao: dataHoraRelativa(-1),
-    prazo: dataRelativa(1), // crítica, mas não está "Aberta"
-  },
-  {
-    id: 6,
-    titulo: "Revisar o layout do dashboard",
-    descricao: "Conferir cores, espaçamentos e responsividade da tela.",
-    tipo: "Tarefa",
-    prioridade: "Média",
-    status: "Em revisão",
-    projetoId: 1,
-    responsavelId: 3,
-    dataCriacao: dataHoraRelativa(-5),
-    dataAtualizacao: dataHoraRelativa(-1),
-    prazo: dataRelativa(2),
-  },
-  {
-    id: 7,
-    titulo: "Erro de cálculo no relatório mensal",
-    descricao: "O total do relatório não bate com a soma das demandas.",
-    tipo: "Defeito",
-    prioridade: "Crítica",
-    status: "Aberta",
-    projetoId: 3,
-    responsavelId: 2,
-    dataCriacao: dataHoraRelativa(-1),
-    dataAtualizacao: dataHoraRelativa(-1),
-    prazo: dataRelativa(20), // crítica + aberta, mas prazo distante
-  },
-  {
-    id: 8,
-    titulo: "Criar manual do usuário",
-    descricao: "Escrever o manual com o passo a passo de cada tela.",
-    tipo: "Documentação",
-    prioridade: "Média",
-    status: "Aberta",
-    projetoId: 3,
-    responsavelId: null,
-    dataCriacao: dataHoraRelativa(-4),
-    dataAtualizacao: dataHoraRelativa(-4),
-    prazo: null, // sem prazo definido
-  },
-  {
-    id: 9,
-    titulo: "Melhorar o tempo de carregamento",
-    descricao: "Reduzir o tempo de resposta da listagem de demandas.",
-    tipo: "Melhoria",
-    prioridade: "Alta",
-    status: "Aberta",
-    projetoId: 2,
-    responsavelId: 4,
-    dataCriacao: dataHoraRelativa(-2),
-    dataAtualizacao: dataHoraRelativa(-2),
-    prazo: dataRelativa(7),
-  },
-  {
-    id: 10,
-    titulo: "Atualizar as dependências do projeto",
-    descricao: "Atualizar os pacotes do Node.js para versões estáveis.",
-    tipo: "Tarefa",
-    prioridade: "Baixa",
-    status: "Concluída",
-    projetoId: 2,
-    responsavelId: 5,
-    dataCriacao: dataHoraRelativa(-15),
-    dataAtualizacao: dataHoraRelativa(-2),
-    prazo: dataRelativa(1), // concluída: não deve aparecer em "próximas do prazo"
-  },
-  {
-    id: 11,
-    titulo: "Integrar com serviço de e-mail",
-    descricao: "Enviar e-mail ao responsável quando a demanda for criada.",
-    tipo: "Melhoria",
-    prioridade: "Alta",
-    status: "Cancelada",
-    projetoId: 3,
-    responsavelId: 2,
-    dataCriacao: dataHoraRelativa(-10),
-    dataAtualizacao: dataHoraRelativa(-4),
-    prazo: dataRelativa(2), // cancelada: não deve aparecer em "próximas do prazo"
-  },
-  {
-    id: 12,
-    titulo: "Corrigir links quebrados no menu",
-    descricao: "Alguns links do menu apontam para páginas inexistentes.",
-    tipo: "Defeito",
-    prioridade: "Alta",
-    status: "Em andamento",
-    projetoId: 1,
-    responsavelId: 3,
-    dataCriacao: dataHoraRelativa(-8),
-    dataAtualizacao: dataHoraRelativa(-3),
-    prazo: dataRelativa(-2), // prazo vencido: não é "próxima", já passou
-  },
-  {
-    id: 13,
-    titulo: "Padronizar mensagens de erro da API",
-    descricao: "Todas as rotas devem responder erros no mesmo formato JSON.",
-    tipo: "Tarefa",
-    prioridade: "Alta",
-    status: "Aberta",
-    projetoId: 1,
-    responsavelId: 5,
-    dataCriacao: dataHoraRelativa(0),
-    dataAtualizacao: dataHoraRelativa(0),
-    prazo: dataRelativa(3), // aberta + vence em 3 dias
-  },
-  {
-    id: 14,
-    titulo: "Documentar o fluxo de comentários",
-    descricao: "Descrever como os comentários são ligados a demanda e usuário.",
-    tipo: "Documentação",
-    prioridade: "Baixa",
-    status: "Em revisão",
-    projetoId: 2,
-    responsavelId: 4,
-    dataCriacao: dataHoraRelativa(-6),
-    dataAtualizacao: dataHoraRelativa(-2),
-    prazo: dataRelativa(15),
-  },
-  {
-    id: 15,
-    titulo: "Defeito crítico no cadastro de projetos",
-    descricao: "Não é possível cadastrar projetos com nome acentuado.",
-    tipo: "Defeito",
-    prioridade: "Crítica",
-    status: "Aberta",
-    projetoId: 3,
-    responsavelId: 3,
-    dataCriacao: dataHoraRelativa(0),
-    dataAtualizacao: dataHoraRelativa(0),
-    prazo: dataRelativa(0), // vence hoje: ainda conta como próxima do prazo
+    prazo: dataRelativa(1),
   },
 ];

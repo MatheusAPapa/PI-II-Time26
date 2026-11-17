@@ -187,7 +187,7 @@ async function carregarDashboard() {
 
   try {
     // A tela é servida pelo mesmo servidor da API, então basta o caminho "/dashboard"
-    const resposta = await fetch("/dashboard", {
+    const resposta = await fetch("http://localhost:3000/dashboard", {
         headers: {
             "x-usuario-id": usuario ? usuario.id : ""
         }

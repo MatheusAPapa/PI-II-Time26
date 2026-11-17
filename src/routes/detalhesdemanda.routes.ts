@@ -1,8 +1,9 @@
 // Daniel de Castro
 import { Router, Request, Response } from "express";
+import { autenticar } from "../middleware/auth";
 import { consultar } from "../data/conexao";
 import { oracleDisponível } from "../BD";
-import { demandas, usuarios } from "../data/dados";
+import { demandas, usuarios, projetosDoUsuario, projetosDoUsuarioComBanco } from "../data/dados";
 // Rotas de Detalhes da Demanda
 const router = Router();
 
@@ -15,34 +16,12 @@ const comentariosMemoria: {
     dataHora: string;
 }[] = [];
 
-// Função auxiliar: pega o usuário logado pelo cabeçalho x-usuario-id
-// Se não encontrar, retorna null. Usa Oracle ou memória.
-async function obterUsuarioLogado(req: Request) {
-    const usuarioId = req.headers["x-usuario-id"]
-        ? Number(req.headers["x-usuario-id"])
-        : null;
-
-    if (!usuarioId) return null;
-
-    if (oracleDisponível) {
-        try {
-            const linhas = await consultar<any>(`SELECT ID, NOME, PERFIL FROM USUARIOS WHERE ID = ${usuarioId}`);
-            return linhas[0] || null;
-        } catch {
-            // Fallback: usa memória
-            return usuarios.find((u) => u.id === usuarioId) || null;
-        }
-    } else {
-        return usuarios.find((u) => u.id === usuarioId) || null;
-    }
-}
-
 // Buscar demanda pelo ID
-router.get("/demandas/:id", async (req: Request, res: Response) => {
+router.get("/demandas/:id", autenticar, async (req: Request, res: Response) => {
     const id = Number(req.params.id);
 
-    // Verifica se o usuário está logado
-    const usuarioLogado = await obterUsuarioLogado(req);
+    // Usuário já autenticado pelo middleware (disponível em req.usuario)
+    const usuarioLogado = (req as any).usuario;
     if (!usuarioLogado) {
         res.status(401).json({ erro: "Você precisa estar logado para ver os detalhes da demanda." });
         return;
@@ -59,13 +38,15 @@ router.get("/demandas/:id", async (req: Request, res: Response) => {
                        TO_CHAR(DATA_ATUALIZACAO, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_ATUALIZACAO,
                        TO_CHAR(PRAZO, 'YYYY-MM-DD') AS PRAZO
                       FROM DEMANDAS
-                     WHERE ID = ${id}`);
+                     WHERE ID = :id
+                `, { id });
             demanda = linhas[0];
         } catch {
-            // Fallback: busca na memória
-            demanda = demandas.find((d) => d.id === id) || null;
+            // Ignora erro Oracle, tenta memória abaixo
         }
-    } else {
+    }
+    // Fallback: busca na memória se Oracle não encontrou ou não está disponível
+    if (!demanda) {
         demanda = demandas.find((d) => d.id === id) || null;
     }
 
@@ -74,34 +55,52 @@ router.get("/demandas/:id", async (req: Request, res: Response) => {
         return;
     }
 
-    // Membro da Equipe só pode ver demandas onde ele é o responsável
-    const perfil = oracleDisponível ? usuarioLogado.PERFIL : usuarioLogado.perfil;
-    const idUsuario = oracleDisponível ? usuarioLogado.ID : usuarioLogado.id;
+    // Controle de acesso por perfil (item 2.1 do escopo):
+    //   - Membro da Equipe: só demandas onde é responsável
+    //   - Líder de Projeto: só demandas de projetos vinculados
+    const perfil = usuarioLogado.perfil;
+    const idUsuario = usuarioLogado.id;
     const respId = demanda.RESPONSAVEL_ID ?? demanda.responsavelId;
+    const projetoIdDemanda = demanda.PROJETO_ID ?? demanda.projetoId;
 
-    if (perfil === "Membro da Equipe" && respId !== idUsuario) {
-        res.status(403).json({ erro: "Você só pode ver detalhes de demandas das quais é responsável." });
-        return;
+    if (perfil === "Membro da Equipe") {
+        if (respId !== idUsuario) {
+            res.status(403).json({ erro: "Você só pode ver detalhes de demandas das quais é responsável." });
+            return;
+        }
+    } else if (perfil === "Líder de Projeto") {
+        const projetosPermitidos = projetosDoUsuario(idUsuario, perfil);
+        if (!projetosPermitidos.includes(projetoIdDemanda)) {
+            res.status(403).json({ erro: "Você só pode ver detalhes de demandas de projetos aos quais está vinculado." });
+            return;
+        }
     }
 
     res.status(200).json(demanda);
 });
 
 // Listar comentarios de uma demanda
-router.get("/demandas/:id/comentarios", async (req: Request, res: Response) => {
+router.get("/demandas/:id/comentarios", autenticar, async (req: Request, res: Response) => {
     const id = Number(req.params.id);
+
+    const usuarioLogado = (req as any).usuario;
+    if (!usuarioLogado) {
+        res.status(401).json({ erro: "Você precisa estar logado para ver os comentários." });
+        return;
+    }
 
     // Verifica se a demanda existe
     let demandaExiste = false;
 
     if (oracleDisponível) {
         try {
-            const demandaLinhas = await consultar<any>(`SELECT ID FROM DEMANDAS WHERE ID = ${id}`);
+            const demandaLinhas = await consultar<any>(`SELECT ID FROM DEMANDAS WHERE ID = :id`, { id });
             demandaExiste = demandaLinhas.length > 0;
         } catch {
-            demandaExiste = demandas.some((d) => d.id === id);
+            // Ignora erro, tenta memória abaixo
         }
-    } else {
+    }
+    if (!demandaExiste) {
         demandaExiste = demandas.some((d) => d.id === id);
     }
 
@@ -110,34 +109,47 @@ router.get("/demandas/:id/comentarios", async (req: Request, res: Response) => {
         return;
     }
 
-    // Verifica se o usuário está logado
-    const usuarioLogado = await obterUsuarioLogado(req);
-    if (!usuarioLogado) {
-        res.status(401).json({ erro: "Você precisa estar logado para ver os comentários." });
-        return;
-    }
+    // Controle de acesso por perfil
+    const perfil = usuarioLogado.perfil;
+    const idUsuario = usuarioLogado.id;
 
-    // Membro da Equipe só pode ver comentários de demandas onde é responsável
-    const perfil = oracleDisponível ? usuarioLogado.PERFIL : usuarioLogado.perfil;
-    const idUsuario = oracleDisponível ? usuarioLogado.ID : usuarioLogado.id;
-
-    if (perfil === "Membro da Equipe") {
+    async function demandaPertenceAoUsuario(demandaId: number): Promise<{ permitido: boolean; projetoId?: number | null }> {
         if (oracleDisponível) {
             try {
-                const demanda = await consultar<any>(`SELECT RESPONSAVEL_ID FROM DEMANDAS WHERE ID = ${id}`);
-                if (demanda[0].RESPONSAVEL_ID !== idUsuario) {
-                    res.status(403).json({ erro: "Você só pode ver comentários de demandas das quais é responsável." });
-                    return;
+                const linhas = await consultar<any>(`SELECT RESPONSAVEL_ID, PROJETO_ID FROM DEMANDAS WHERE ID = :demandaId`, { demandaId });
+                if (linhas.length > 0) {
+                    return {
+                        permitido: linhas[0].RESPONSAVEL_ID === idUsuario,
+                        projetoId: linhas[0].PROJETO_ID,
+                    };
                 }
+                // Não encontrou no Oracle, tenta memória abaixo
             } catch {
-                // Se falhar, permite ver (fallback permissivo)
+                // Ignora erro Oracle, tenta memória abaixo
             }
-        } else {
-            const demanda = demandas.find((d) => d.id === id);
-            if (demanda && demanda.responsavelId !== idUsuario) {
-                res.status(403).json({ erro: "Você só pode ver comentários de demandas das quais é responsável." });
-                return;
-            }
+        }
+        // Fallback: busca na memória
+        const d = demandas.find((x) => x.id === demandaId);
+        if (!d) return { permitido: false, projetoId: null };
+        return {
+            permitido: d.responsavelId === idUsuario,
+            projetoId: d.projetoId,
+        };
+    }
+
+    if (perfil === "Membro da Equipe") {
+        const acesso = await demandaPertenceAoUsuario(id);
+        if (!acesso.permitido) {
+            res.status(403).json({ erro: "Você só pode ver comentários de demandas das quais é responsável." });
+            return;
+        }
+    } else if (perfil === "Líder de Projeto") {
+        const acesso = await demandaPertenceAoUsuario(id);
+        const projetosPermitidos = projetosDoUsuario(idUsuario, perfil);
+        const vinculadoAoProjeto = acesso.projetoId !== null && acesso.projetoId !== undefined && projetosPermitidos.includes(acesso.projetoId);
+        if (!acesso.permitido && !vinculadoAoProjeto) {
+            res.status(403).json({ erro: "Você só pode ver comentários de demandas de projetos aos quais está vinculado." });
+            return;
         }
     }
 
@@ -149,10 +161,11 @@ router.get("/demandas/:id/comentarios", async (req: Request, res: Response) => {
                 SELECT C.ID, C.DEMANDA_ID, C.USUARIO_ID, C.TEXTO,
                        TO_CHAR(C.DATA_HORA, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_HORA,
                        U.NOME AS USUARIO_NOME
-                      FROM COMENTARIOS C
-                      JOIN USUARIOS U ON C.USUARIO_ID = U.ID
-                     WHERE C.DEMANDA_ID = ${id}
-                     ORDER BY C.DATA_HORA ASC`);
+                       FROM COMENTARIOS C
+                       JOIN USUARIOS U ON C.USUARIO_ID = U.ID
+                      WHERE C.DEMANDA_ID = :id
+                      ORDER BY C.DATA_HORA ASC
+                `, { id });
             lista = linhas.map((l: any) => ({
                 id: l.ID,
                 demandaId: l.DEMANDA_ID,
@@ -191,50 +204,50 @@ router.get("/demandas/:id/comentarios", async (req: Request, res: Response) => {
 });
 
 // Adicionar comentario
-router.post("/demandas/:id/comentarios", async (req: Request, res: Response) => {
+router.post("/demandas/:id/comentarios", autenticar, async (req: Request, res: Response) => {
     const id = Number(req.params.id);
     const { usuarioId, texto } = req.body ?? {};
 
-    // Verifica se a demanda existe
+    const usuarioLogado = (req as any).usuario;
+    if (!usuarioLogado) {
+        res.status(401).json({ erro: "Você precisa estar logado para adicionar comentários." });
+        return;
+    }
+
+    // Verifica se a demanda existe (Oracle primeiro, fallback em memória)
     let respId: number | null = null;
+    let projetoIdDemanda: number | null = null;
+    let demandaEncontrada = false;
 
     if (oracleDisponível) {
         try {
-            const demandaLinhas = await consultar<any>(`SELECT ID, RESPONSAVEL_ID FROM DEMANDAS WHERE ID = ${id}`);
-            if (demandaLinhas.length === 0) {
-                res.status(404).json({ erro: "Demanda nao encontrada" });
-                return;
+            const demandaLinhas = await consultar<any>(`SELECT ID, RESPONSAVEL_ID, PROJETO_ID FROM DEMANDAS WHERE ID = :id`, { id });
+            if (demandaLinhas.length > 0) {
+                respId = demandaLinhas[0].RESPONSAVEL_ID;
+                projetoIdDemanda = demandaLinhas[0].PROJETO_ID;
+                demandaEncontrada = true;
             }
-            respId = demandaLinhas[0].RESPONSAVEL_ID;
         } catch {
-            const demanda = demandas.find((d) => d.id === id);
-            if (!demanda) {
-                res.status(404).json({ erro: "Demanda nao encontrada" });
-                return;
-            }
-            respId = demanda.responsavelId;
+            // Ignora erro Oracle, tenta memória abaixo
         }
-    } else {
+    }
+
+    if (!demandaEncontrada) {
         const demanda = demandas.find((d) => d.id === id);
         if (!demanda) {
             res.status(404).json({ erro: "Demanda nao encontrada" });
             return;
         }
         respId = demanda.responsavelId;
+        projetoIdDemanda = demanda.projetoId;
     }
 
-    // Verifica se o usuário está logado
-    const usuarioLogado = await obterUsuarioLogado(req);
-    if (!usuarioLogado) {
-        res.status(401).json({ erro: "Você precisa estar logado para adicionar comentários." });
-        return;
-    }
+    const perfil = usuarioLogado.perfil;
+    const idUsuario = usuarioLogado.id;
 
-    const perfil = oracleDisponível ? usuarioLogado.PERFIL : usuarioLogado.perfil;
-    const idUsuario = oracleDisponível ? usuarioLogado.ID : usuarioLogado.id;
-
-    // Se não é Admin nem Líder, só pode comentar em demandas onde é responsável
+    // Controle de acesso por perfil
     if (perfil !== "Administrador" && perfil !== "Líder de Projeto") {
+        // Membro da Equipe só pode comentar em demandas onde é responsável
         if (respId !== idUsuario) {
             res.status(403).json({ erro: "Você só pode comentar em demandas das quais é responsável." });
             return;
@@ -242,6 +255,13 @@ router.post("/demandas/:id/comentarios", async (req: Request, res: Response) => 
         // O usuarioId enviado deve ser o próprio usuário logado
         if (usuarioId !== idUsuario) {
             res.status(403).json({ erro: "Você só pode comentar como você mesmo." });
+            return;
+        }
+    } else if (perfil === "Líder de Projeto") {
+        // Líder só pode comentar em demandas de projetos aos quais está vinculado
+        const projetosPermitidos = projetosDoUsuario(idUsuario, perfil);
+        if (projetoIdDemanda === null || !projetosPermitidos.includes(projetoIdDemanda)) {
+            res.status(403).json({ erro: "Você só pode comentar em demandas de projetos aos quais está vinculado." });
             return;
         }
     }
@@ -254,7 +274,7 @@ router.post("/demandas/:id/comentarios", async (req: Request, res: Response) => 
     if (oracleDisponível) {
         // Verifica se o usuarioId existe no banco
         try {
-            const usuarioLinhas = await consultar<any>(`SELECT ID FROM USUARIOS WHERE ID = ${usuarioId}`);
+            const usuarioLinhas = await consultar<any>(`SELECT ID FROM USUARIOS WHERE ID = :usuarioId`, { usuarioId });
             if (usuarioLinhas.length === 0) {
                 res.status(400).json({ erro: "Usuario invalido" });
                 return;
@@ -267,7 +287,8 @@ router.post("/demandas/:id/comentarios", async (req: Request, res: Response) => 
         try {
             await consultar<any>(`
                 INSERT INTO COMENTARIOS (DEMANDA_ID, USUARIO_ID, TEXTO, DATA_HORA)
-                VALUES (${id}, ${usuarioId}, '${texto.trim()}', SYSDATE)`);
+                VALUES (:id, :usuarioId, :texto, SYSDATE)`,
+                { id, usuarioId, texto: texto.trim() });
 
             // Busca o comentário recém-criado para retornar
             const comentarioLinhas = await consultar<any>(`
@@ -313,6 +334,146 @@ router.post("/demandas/:id/comentarios", async (req: Request, res: Response) => 
             dataHora: novoComentario.dataHora,
         });
     }
+});
+
+// Histórico de alterações de uma demanda
+const historicoMemoria: {
+    id: number;
+    demandaId: number;
+    usuarioId: number;
+    campoAlterado: string;
+    valorAnterior: string | null;
+    valorNovo: string | null;
+    dataHora: string;
+}[] = [];
+
+router.get("/demandas/:id/historico", autenticar, async (req: Request, res: Response) => {
+    const id = Number(req.params.id);
+
+    const usuarioLogado = (req as any).usuario;
+    if (!usuarioLogado) {
+        res.status(401).json({ erro: "Você precisa estar logado para ver o histórico." });
+        return;
+    }
+
+    // Controle de acesso por perfil (item 2.1 do escopo):
+    //   - Membro da Equipe: só histórico de demandas onde é responsável
+    //   - Líder de Projeto: só histórico de demandas de projetos vinculados
+    const perfil = usuarioLogado.perfil;
+    const idUsuario = usuarioLogado.id;
+
+    async function demandaPertenceAoUsuario(demandaId: number): Promise<{ permitido: boolean; projetoId?: number | null }> {
+        if (oracleDisponível) {
+            try {
+                const linhas = await consultar<any>(`SELECT RESPONSAVEL_ID, PROJETO_ID FROM DEMANDAS WHERE ID = :demandaId`, { demandaId });
+                if (linhas.length > 0) {
+                    return {
+                        permitido: linhas[0].RESPONSAVEL_ID === idUsuario,
+                        projetoId: linhas[0].PROJETO_ID,
+                    };
+                }
+                // Não encontrou no Oracle, tenta memória abaixo
+            } catch {
+                // Ignora erro Oracle, tenta memória abaixo
+            }
+        }
+        // Fallback: busca na memória
+        const d = demandas.find((x) => x.id === demandaId);
+        if (!d) return { permitido: false, projetoId: null };
+        return {
+            permitido: d.responsavelId === idUsuario,
+            projetoId: d.projetoId,
+        };
+    }
+
+    const acesso = await demandaPertenceAoUsuario(id);
+
+    if (perfil === "Membro da Equipe") {
+        if (!acesso.permitido) {
+            res.status(403).json({ erro: "Você só pode ver o histórico de demandas das quais é responsável." });
+            return;
+        }
+    } else if (perfil === "Líder de Projeto") {
+        const projetosPermitidos = await projetosDoUsuarioComBanco(idUsuario, perfil);
+        const vinculadoAoProjeto = acesso.projetoId !== null && acesso.projetoId !== undefined && projetosPermitidos.includes(acesso.projetoId);
+        if (!acesso.permitido && !vinculadoAoProjeto) {
+            res.status(403).json({ erro: "Você só pode ver o histórico de demandas de projetos aos quais está vinculado." });
+            return;
+        }
+    }
+
+    // Verifica se a demanda existe
+    let demandaExiste = false;
+    if (oracleDisponível) {
+        try {
+            const linhas = await consultar<any>(`SELECT ID FROM DEMANDAS WHERE ID = :id`, { id });
+            demandaExiste = linhas.length > 0;
+        } catch {
+            demandaExiste = demandas.some((d) => d.id === id);
+        }
+    } else {
+        demandaExiste = demandas.some((d) => d.id === id);
+    }
+
+    if (!demandaExiste) {
+        res.status(404).json({ erro: "Demanda não encontrada." });
+        return;
+    }
+
+    let lista: any[] = [];
+
+    if (oracleDisponível) {
+        try {
+            const linhas = await consultar<any>(`
+                SELECT H.ID, H.DEMANDA_ID, H.USUARIO_ID, H.CAMPO_ALTERADO,
+                       H.VALOR_ANTERIOR, H.VALOR_NOVO,
+                       TO_CHAR(H.DATA_HORA, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_HORA,
+                       U.NOME AS USUARIO_NOME
+                   FROM HISTORICO_ALTERACOES H
+                   JOIN USUARIOS U ON H.USUARIO_ID = U.ID
+                  WHERE H.DEMANDA_ID = :id
+                  ORDER BY H.DATA_HORA ASC
+                `, { id });
+            lista = linhas.map((l: any) => ({
+                id: l.ID,
+                demandaId: l.DEMANDA_ID,
+                usuarioId: l.USUARIO_ID,
+                usuarioNome: l.USUARIO_NOME,
+                campoAlterado: l.CAMPO_ALTERADO,
+                valorAnterior: l.VALOR_ANTERIOR,
+                valorNovo: l.VALOR_NOVO,
+                dataHora: l.DATA_HORA,
+            }));
+        } catch {
+            lista = historicoMemoria
+                .filter((h) => h.demandaId === id)
+                .map((h) => ({
+                    id: h.id,
+                    demandaId: h.demandaId,
+                    usuarioId: h.usuarioId,
+                    usuarioNome: usuarios.find((u) => u.id === h.usuarioId)?.nome ?? "Usuário",
+                    campoAlterado: h.campoAlterado,
+                    valorAnterior: h.valorAnterior,
+                    valorNovo: h.valorNovo,
+                    dataHora: h.dataHora,
+                }));
+        }
+    } else {
+        lista = historicoMemoria
+            .filter((h) => h.demandaId === id)
+            .map((h) => ({
+                id: h.id,
+                demandaId: h.demandaId,
+                usuarioId: h.usuarioId,
+                usuarioNome: usuarios.find((u) => u.id === h.usuarioId)?.nome ?? "Usuário",
+                campoAlterado: h.campoAlterado,
+                valorAnterior: h.valorAnterior,
+                valorNovo: h.valorNovo,
+                dataHora: h.dataHora,
+            }));
+    }
+
+    res.status(200).json(lista);
 });
 
 export default router;

@@ -103,6 +103,29 @@ async function carregarDemanda() {
 
 carregarDemanda();
 
+// Botão Cancelar demanda
+const btnCancelar = document.querySelector(".cancelarDemanda");
+if (btnCancelar) {
+  btnCancelar.addEventListener("click", async () => {
+    if (!confirm("Tem certeza que deseja cancelar esta demanda?")) return;
+    try {
+      const resposta = await fetch(`${API_BASE}/demandas/${demandaId}/cancelar`, {
+        method: "PATCH",
+        headers: headersApi(),
+      });
+      if (resposta.ok) {
+        alert("Demanda cancelada com sucesso!");
+        window.location.href = "listagem.html";
+      } else {
+        const erro = await resposta.json().catch(() => ({}));
+        alert("Erro ao cancelar: " + (erro.erro || erro.mensagem || `Status ${resposta.status}`));
+      }
+    } catch (erro) {
+      alert("Não foi possível conectar ao servidor.");
+    }
+  });
+}
+
 Demanda.addEventListener("submit", function (event) {
 
 event.preventDefault();

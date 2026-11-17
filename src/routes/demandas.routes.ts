@@ -10,9 +10,10 @@
 */
 
 import { Router, Request, Response } from "express";
+import { autenticar } from "../middleware/auth";
 import { buscarDemandas, buscarProjetos, buscarUsuarios } from "../data/consultas";
 import { oracleDisponível } from "../BD";
-import { demandas, projetos, usuarios } from "../data/dados";
+import { demandas, projetos, usuarios, projetosDoUsuario } from "../data/dados";
 import { Demanda } from "../data/tipo";
 
 // Inicializa o roteador do Express para as rotas de demandas
@@ -38,37 +39,17 @@ function formatarDadosDemanda(
     status: itemDemanda.status,
     projeto: projetoEncontrado ? projetoEncontrado.nome : "Não informado",
     responsavel: responsavelEncontrado ? responsavelEncontrado.nome : "Não atribuído",
+    responsavelId: itemDemanda.responsavelId ?? null,
     dataCriacao: itemDemanda.dataCriacao || "Sem data",
     prazo: itemDemanda.prazo || "Sem prazo",
   };
 }
 
 // Configuração da rota GET 
-router.get("/", async (req: Request, res: Response) => {
+router.get("/", autenticar, async (req: Request, res: Response) => {
   try {
-    // Pega o ID do usuário enviado no cabeçalho da requisição
-    const usuarioId = req.headers["x-usuario-id"]
-      ? Number(req.headers["x-usuario-id"])
-      : null;
-
-    // Busca o usuário para saber o perfil (Oracle ou memória)
-    let usuarioLogado: any = null;
-    if (oracleDisponível) {
-      try {
-        const usuariosBanco = await buscarUsuarios();
-        usuarioLogado = usuarioId ? usuariosBanco.find((u) => u.id === usuarioId) : null;
-      } catch {
-        // Fallback: usa memória
-        usuarioLogado = usuarioId ? usuarios.find((u) => u.id === usuarioId) : null;
-      }
-    } else {
-      usuarioLogado = usuarioId ? usuarios.find((u) => u.id === usuarioId) : null;
-    }
-
-    // Se não tem usuário logado, bloqueia
-    if (!usuarioLogado) {
-      return res.status(401).json({ erro: "Você precisa estar logado para ver as demandas." });
-    }
+    // Usuário já autenticado pelo middleware (disponível em req.usuario)
+    const usuarioLogado = (req as any).usuario;
 
     // Busca projetos e usuários para traduzir IDs em nomes
     let demandasLista: Demanda[] = [];
@@ -93,17 +74,30 @@ router.get("/", async (req: Request, res: Response) => {
       demandasLista = demandas;
     }
 
+    // FILTRO POR PERFIL (conforme Documento de Visão item 2.1):
+    //   - Administrador: vê todas as demandas
+    //   - Líder de Projeto: apenas demandas dos projetos aos quais está vinculado
+    //   - Membro da Equipe: demandas dos projetos vinculados OU atribuídas a ele
+    const idUsuario = usuarioLogado.id;
+    const perfil = usuarioLogado.perfil;
+
+    if (perfil !== "Administrador" && idUsuario !== undefined) {
+      const projetosPermitidos = projetosDoUsuario(idUsuario, perfil);
+      demandasLista = demandasLista.filter((d) => {
+        const projetoVinculado = projetosPermitidos.includes(d.projetoId);
+        const eResponsavel = d.responsavelId !== null && d.responsavelId === idUsuario;
+        if (perfil === "Líder de Projeto") {
+          return projetoVinculado;
+        }
+        if (perfil === "Membro da Equipe") {
+          return projetoVinculado || eResponsavel;
+        }
+        return false;
+      });
+    }
+
     // Mapeia as demandas aplicando a formatação de nomes legíveis
     let listaDemandas = demandasLista.map((d) => formatarDadosDemanda(d, projetosLista, usuariosLista));
-
-    // FILTRO POR PERFIL:
-    // Membro da Equipe vê apenas as demandas onde ele é o responsável
-    const nomeUsuario = oracleDisponível && usuarioLogado?.NOME ? usuarioLogado.NOME : usuarioLogado?.nome;
-    if (usuarioLogado.perfil === "Membro da Equipe" || usuarioLogado.PERFIL === "Membro da Equipe") {
-      listaDemandas = listaDemandas.filter(
-        (d) => d.responsavel === nomeUsuario
-      );
-    }
 
     let listaFiltrada = listaDemandas;
 
@@ -130,6 +124,32 @@ router.get("/", async (req: Request, res: Response) => {
       listaFiltrada = listaFiltrada.filter(
         (demanda) => demanda.titulo.toLowerCase().includes(termoBusca) || String(demanda.id).includes(termoBusca)
       );
+    }
+
+    // Aplica ordenação, caso tenha sido enviado
+    const { ordenacao } = req.query;
+    if (ordenacao) {
+      const campoOrdenacao = String(ordenacao).toLowerCase();
+      const pesosPrioridade: Record<string, number> = { crítica: 4, alta: 3, média: 2, baixa: 1 };
+      const pesosStatus: Record<string, number> = { aberta: 5, "em andamento": 4, "em revisão": 3, concluída: 2, cancelada: 1 };
+
+      listaFiltrada.sort((a, b) => {
+        if (campoOrdenacao === "prioridade") {
+          return (pesosPrioridade[b.prioridade?.toLowerCase()] ?? 0) - (pesosPrioridade[a.prioridade?.toLowerCase()] ?? 0);
+        }
+        if (campoOrdenacao === "datacriacao" || campoOrdenacao === "data_criacao") {
+          return new Date(a.dataCriacao).getTime() - new Date(b.dataCriacao).getTime();
+        }
+        if (campoOrdenacao === "prazo") {
+          if (!a.prazo) return 1;
+          if (!b.prazo) return -1;
+          return new Date(a.prazo).getTime() - new Date(b.prazo).getTime();
+        }
+        if (campoOrdenacao === "status") {
+          return (pesosStatus[b.status?.toLowerCase()] ?? 0) - (pesosStatus[a.status?.toLowerCase()] ?? 0);
+        }
+        return 0;
+      });
     }
 
     // Retorna os dados em formato JSON 

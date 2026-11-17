@@ -74,6 +74,14 @@ mensagensDeErro.forEach(function (elementoErro) {
 
 }
 
+// Validação de formato e consistência da data do prazo (AAAA-MM-DD)
+function prazoValido(texto) {
+    if (typeof texto !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false;
+    const [ano, mes, dia] = texto.split("-").map(Number);
+    const data = new Date(ano, mes - 1, dia);
+    return data.getFullYear() === ano && data.getMonth() === mes - 1 && data.getDate() === dia;
+}
+
 Demanda.addEventListener("submit", function (event) {
 
 event.preventDefault();
@@ -156,6 +164,16 @@ if (prioridade === "") {
     DemandaValido = false;
 }
 
+// Validação Prazo (formato e consistência da data)
+if (prazo !== "" && !prazoValido(prazo)) {
+    mostrarErro(
+        campoPrazo,
+        erroPrazo,
+        "O prazo deve estar no formato AAAA-MM-DD e ser uma data válida."
+    );
+    DemandaValido = false;
+}
+
 if (DemandaValido) {
     // Envia para a API com o cabeçalho de autenticação
     const corpo = {
@@ -192,4 +210,5 @@ if (DemandaValido) {
             console.error("Erro ao cadastrar demanda:", erro);
             alert("Não foi possível conectar ao servidor. Verifique se a API está em execução.");
         });
+    }
 });

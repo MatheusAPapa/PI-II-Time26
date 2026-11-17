@@ -25,9 +25,10 @@
 */
 
 import { NextFunction, Request, Response, Router } from "express";
+import { autenticar } from "../middleware/auth";
 import { consultar } from "../data/conexao";
 import { oracleDisponível } from "../BD";
-import { demandas, projetos, usuarios } from "../data/dados";
+import { demandas, projetos, usuarios, projetosDoUsuario, projetosDoUsuarioComBanco } from "../data/dados";
 import {
   PRIORIDADES_VALIDAS,
   STATUS_VALIDOS,
@@ -57,14 +58,48 @@ function contarEmMemoria(
 }
 
 // Rota GET /dashboard (o prefixo "/dashboard" é colocado no index.ts)
+// Requer autenticação: qualquer perfil logado pode ver o dashboard
 
-router.get("/", async (_req: Request, res: Response, next: NextFunction) => {
+router.get("/", autenticar, async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const usuarioLogado = (req as any).usuario;
+    const perfil = usuarioLogado?.perfil;
+    const idUsuario = usuarioLogado?.id;
+
+    // Calcula a lista de projetos permitidos para filtrar (exceto Admin)
+    let projetosPermitidos: number[] = [];
+    let filtroProjetoSql = "";
+    if (perfil !== "Administrador" && idUsuario !== undefined) {
+      if (oracleDisponível) {
+        projetosPermitidos = await projetosDoUsuarioComBanco(idUsuario, perfil);
+        if (projetosPermitidos.length > 0) {
+          filtroProjetoSql = `WHERE PROJETO_ID IN (${projetosPermitidos.join(",")})`;
+        } else {
+          // Usuário não vinculado a nenhum projeto: dashboard vazio
+          res.json({
+            total: 0,
+            porStatus: Object.fromEntries(STATUS_VALIDOS.map((s) => [s, 0])),
+            porPrioridade: Object.fromEntries(PRIORIDADES_VALIDAS.map((p) => [p, 0])),
+            porTipo: Object.fromEntries(TIPOS_VALIDOS.map((t) => [t, 0])),
+            criticasEmAberto: { quantidade: 0, demandas: [] },
+            proximasDoPrazo: { quantidade: 0, demandas: [] },
+            criterios: {
+              emAberto: `Demandas com status "${STATUS_EM_ABERTO}" (nada aconteceu com elas ainda).`,
+              proximasDoPrazo: `Demandas não concluídas e não canceladas, com prazo entre hoje e ${DIAS_PROXIMO_DO_PRAZO} dias à frente.`,
+            },
+          });
+          return;
+        }
+      } else {
+        projetosPermitidos = projetosDoUsuario(idUsuario, perfil);
+      }
+    }
+
     if (oracleDisponível) {
       try {
         // --- Usa o banco Oracle ---
         // 1) Total de demandas
-        const totalLinhas = await consultar<any>(`SELECT COUNT(*) AS TOTAL FROM DEMANDAS`);
+        const totalLinhas = await consultar<any>(`SELECT COUNT(*) AS TOTAL FROM DEMANDAS ${filtroProjetoSql}`);
         const total = totalLinhas[0]?.TOTAL || 0;
 
         // 2) Contagem por status
@@ -74,7 +109,7 @@ router.get("/", async (_req: Request, res: Response, next: NextFunction) => {
         });
         const linhasStatus = await consultar<any>(`
           SELECT STATUS, COUNT(*) AS QTD
-            FROM DEMANDAS
+            FROM DEMANDAS ${filtroProjetoSql}
            GROUP BY STATUS`);
         linhasStatus.forEach((l: any) => {
           if (porStatus[l.STATUS] !== undefined) {
@@ -89,7 +124,7 @@ router.get("/", async (_req: Request, res: Response, next: NextFunction) => {
         });
         const linhasPrioridade = await consultar<any>(`
           SELECT PRIORIDADE, COUNT(*) AS QTD
-            FROM DEMANDAS
+            FROM DEMANDAS ${filtroProjetoSql}
            GROUP BY PRIORIDADE`);
         linhasPrioridade.forEach((l: any) => {
           if (porPrioridade[l.PRIORIDADE] !== undefined) {
@@ -104,7 +139,7 @@ router.get("/", async (_req: Request, res: Response, next: NextFunction) => {
         });
         const linhasTipo = await consultar<any>(`
           SELECT TIPO, COUNT(*) AS QTD
-            FROM DEMANDAS
+            FROM DEMANDAS ${filtroProjetoSql}
            GROUP BY TIPO`);
         linhasTipo.forEach((l: any) => {
           if (porTipo[l.TIPO] !== undefined) {
@@ -115,7 +150,7 @@ router.get("/", async (_req: Request, res: Response, next: NextFunction) => {
         // 5) Críticas em aberto
         const criticasLinhas = await consultar<any>(`
           SELECT ID, TITULO, PROJETO_ID, RESPONSAVEL_ID, PRAZO
-            FROM DEMANDAS
+            FROM DEMANDAS ${filtroProjetoSql}
            WHERE PRIORIDADE = 'Crítica'
              AND STATUS = 'Aberta'`);
 
@@ -128,9 +163,9 @@ router.get("/", async (_req: Request, res: Response, next: NextFunction) => {
           return {
             id: d.ID,
             titulo: d.TITULO,
-            tipo: "Defeito",
-            prioridade: "Crítica",
-            status: "Aberta",
+            tipo: d.TIPO,
+            prioridade: d.PRIORIDADE,
+            status: d.STATUS,
             projeto: projeto?.NOME ?? null,
             responsavel: responsavel?.NOME ?? null,
             prazo: d.PRAZO,
@@ -140,7 +175,7 @@ router.get("/", async (_req: Request, res: Response, next: NextFunction) => {
         // 6) Próximas do prazo
         const proximasLinhas = await consultar<any>(`
           SELECT ID, TITULO, PROJETO_ID, RESPONSAVEL_ID, PRAZO
-            FROM DEMANDAS
+            FROM DEMANDAS ${filtroProjetoSql}
            WHERE PRAZO IS NOT NULL
              AND STATUS NOT IN ('Concluída', 'Cancelada')
              AND PRAZO >= TRUNC(SYSDATE)
@@ -157,9 +192,9 @@ router.get("/", async (_req: Request, res: Response, next: NextFunction) => {
           return {
             id: d.ID,
             titulo: d.TITULO,
-            tipo: "Tarefa",
-            prioridade: "Alta",
-            status: "Aberta",
+            tipo: d.TIPO,
+            prioridade: d.PRIORIDADE,
+            status: d.STATUS,
             projeto: projeto?.NOME ?? null,
             responsavel: responsavel?.NOME ?? null,
             prazo: d.PRAZO,
@@ -187,7 +222,12 @@ router.get("/", async (_req: Request, res: Response, next: NextFunction) => {
     }
 
     // --- Fallback: usa dados em memória ---
-    const demandaLista = demandas;
+    let demandaLista = demandas;
+
+    // Aplica filtro de perfil (exceto Admin)
+    if (perfil !== "Administrador" && idUsuario !== undefined) {
+      demandaLista = demandaLista.filter((d) => projetosPermitidos.includes(d.projetoId));
+    }
 
     const total = demandaLista.length;
 

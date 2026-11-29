@@ -1,12 +1,10 @@
-
+-- Rafael Salazar Ahumada Comitre
 -- SCRIPT DE SEED PARA ORACLE - Projeto PI-II-Time26
 
 -- Instruções:
 -- 1. Conecte ao Oracle
 -- 2. Execute este script: @seed_oracle.sql
 -- 3. Reinicie o servidor Node.js
-
-
 
 -- 1. Limpar dados existentes (ordem inversa das Foreign Keys)
 

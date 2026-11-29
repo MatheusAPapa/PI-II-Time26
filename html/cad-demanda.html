@@ -6,10 +6,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cadastro de Demanda</title>
-    <link rel="stylesheet" href="../css/styleBase.css?v=2">
-    <link rel="stylesheet" href="../css/styleCad-Demanda.css?v=2">
-    <script src="../js/auth.js"></script>
-    <script src="../js/VRF_ cad_demanda.js" defer></script>
+    <link rel="stylesheet" href="/css/styleBase.css?v=2">
+    <link rel="stylesheet" href="/css/styleDashboard.css?v=2">
+    <link rel="stylesheet" href="/css/styleCad-Demanda.css?v=2">
+    <script src="/js/auth.js"></script>
+    <script src="/js/VRF_ cad_demanda.js" defer></script>
 </head>
 <body>
     <div class="app">
@@ -133,60 +134,65 @@
     </div>
 
     <script>
-      // Bloqueia acesso à tela de cadastro se não for Admin ou Líder
-      const usuarioCad = exigirLogin();
-      if (!usuarioCad) {
-        // exigirLogin já redireciona
-      } else if (!podeCadastrarDemanda()) {
-        document.getElementById("mensagemBloqueio").style.display = "block";
-        document.getElementById("corpoDemanda").style.display = "none";
-        document.querySelector("#rodapeDemanda").style.display = "none";
-      } else {
-        // Carrega projetos da API para preencher o select
-        const selectProjeto = document.getElementById("projeto");
-        fetch("http://localhost:3000/projetos", {
-          headers: headersApi(),
-        })
-          .then(async (res) => {
-            if (!res.ok) {
-              selectProjeto.innerHTML = '<option value="">Erro ao carregar projetos</option>';
-              return;
-            }
-            const projetos = await res.json();
-            selectProjeto.innerHTML = '<option value="">Selecione um projeto</option>';
-            projetos.forEach((p) => {
-              const opt = document.createElement("option");
-              opt.value = p.id;
-              opt.textContent = p.nome;
-              selectProjeto.appendChild(opt);
-            });
-          })
-          .catch(() => {
-            selectProjeto.innerHTML = '<option value="">Erro ao carregar projetos</option>';
-          });
+      async function inicializar() {
+        const usuarioCad = await exigirLogin();
+        if (!usuarioCad) {
+          return;
+        }
 
-        // Carrega responsáveis da API para preencher o select
-        const selectResponsavel = document.getElementById("responsavel");
-        fetch("http://localhost:3000/usuarios", {
-          headers: headersApi(),
-        })
-          .then(async (res) => {
-            if (!res.ok) {
-              selectResponsavel.innerHTML = '<option value="">Erro ao carregar responsáveis</option>';
-              return;
-            }
-            const usuarios = await res.json();
-            usuarios.forEach((u) => {
-              const opt = document.createElement("option");
-              opt.value = u.id;
-              opt.textContent = u.nome;
-              selectResponsavel.appendChild(opt);
-            });
+        if (!podeCadastrarDemanda()) {
+          document.getElementById("mensagemBloqueio").style.display = "block";
+          document.getElementById("corpoDemanda").style.display = "none";
+          document.querySelector("#rodapeDemanda").style.display = "none";
+        } else {
+          const selectProjeto = document.getElementById("projeto");
+          fetch("http://localhost:3000/projetos", {
+            headers: headersApi(),
+            credentials: "include",
           })
-          .catch(() => {
-            selectResponsavel.innerHTML = '<option value="">Erro ao carregar responsáveis</option>';
-          });
+            .then(async (res) => {
+              if (!res.ok) {
+                selectProjeto.innerHTML = '<option value="">Erro ao carregar projetos</option>';
+                return;
+              }
+              const projetos = await res.json();
+              selectProjeto.innerHTML = '<option value="">Selecione um projeto</option>';
+              projetos.forEach((p) => {
+                const opt = document.createElement("option");
+                opt.value = p.id;
+                opt.textContent = p.nome;
+                selectProjeto.appendChild(opt);
+              });
+            })
+            .catch(() => {
+              selectProjeto.innerHTML = '<option value="">Erro ao carregar projetos</option>';
+            });
+
+          const selectResponsavel = document.getElementById("responsavel");
+          fetch("http://localhost:3000/usuarios", {
+            headers: headersApi(),
+            credentials: "include",
+          })
+            .then(async (res) => {
+              if (!res.ok) {
+                selectResponsavel.innerHTML = '<option value="">Erro ao carregar responsáveis</option>';
+                return;
+              }
+              const usuarios = await res.json();
+              usuarios.forEach((u) => {
+                const opt = document.createElement("option");
+                opt.value = u.id;
+                opt.textContent = u.nome;
+                selectResponsavel.appendChild(opt);
+              });
+            })
+            .catch(() => {
+              selectResponsavel.innerHTML = '<option value="">Erro ao carregar responsáveis</option>';
+            });
+        }
       }
+
+      inicializar();
     </script>
 </body>
 </html>

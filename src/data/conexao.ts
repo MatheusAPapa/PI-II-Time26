@@ -3,7 +3,7 @@
 // Lê o arquivo .env e coloca as variáveis em process.env
 import "dotenv/config";
 import oracledb from "oracledb";
-import { getConn, oracleDisponível } from "../BD";
+import { getConn } from "../BD";
 
 // Faz cada linha do resultado vir como objeto { COLUNA: valor }, em vez de lista.
 // Atenção: o Oracle devolve os nomes das colunas em MAIÚSCULAS (ex.: TITULO).
@@ -15,10 +15,6 @@ export async function consultar<T>(
   sql: string,
   binds: oracledb.BindParameters = {}
 ): Promise<T[]> {
-  if (!oracleDisponível) {
-    throw new Error("OracleDB não está disponível. Use dados em memória.");
-  }
-
   // Pega uma conexão do pool do Oracle
   const conexao = await getConn();
 

@@ -6,10 +6,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edição de Demanda</title>
-    <link rel="stylesheet" href="../css/styleBase.css?v=2">
-    <link rel="stylesheet" href="../css/styleEd-Demanda.css?v=2">
-    <script src="../js/auth.js"></script>
-    <script src="../js/VRF_ ed_demanda.js" defer></script>
+    <link rel="stylesheet" href="/css/styleBase.css?v=2">
+    <link rel="stylesheet" href="/css/styleDashboard.css?v=2">
+    <link rel="stylesheet" href="/css/styleEd-Demanda.css?v=2">
+    <script src="/js/auth.js"></script>
+    <script src="/js/VRF_ ed_demanda.js" defer></script>
 </head>
 <body>
     <div class="app">
@@ -139,17 +140,19 @@
     </div>
 
     <script>
-      // Verifica permissão de edição com base no parâmetro ?id= da URL
-      const params = new URLSearchParams(window.location.search);
-      const demandaId = params.get("id");
-      const usuarioEd = exigirLogin();
-      if (!usuarioEd) {
-        // exigirLogin já redireciona
-      } else {
-        // Carrega projetos para o select
+      async function inicializar() {
+        const usuarioEd = await exigirLogin();
+        if (!usuarioEd) {
+          return;
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const demandaId = params.get("id");
+
         const selectProjeto = document.getElementById("projeto");
         fetch("http://localhost:3000/projetos", {
           headers: headersApi(),
+          credentials: "include",
         })
           .then(async (res) => {
             if (!res.ok) {
@@ -169,10 +172,10 @@
             selectProjeto.innerHTML = '<option value="">Erro ao carregar projetos</option>';
           });
 
-        // Carrega responsáveis da API para preencher o select
         const selectResponsavel = document.getElementById("responsavel");
         fetch("http://localhost:3000/usuarios", {
           headers: headersApi(),
+          credentials: "include",
         })
           .then(async (res) => {
             if (!res.ok) {
@@ -191,9 +194,9 @@
             selectResponsavel.innerHTML = '<option value="">Erro ao carregar responsáveis</option>';
           });
 
-        // Busca a demanda para pré-preencher o formulário e verificar permissão
         fetch(`http://localhost:3000/demandas/${demandaId}`, {
           headers: headersApi(),
+          credentials: "include",
         })
           .then(async (res) => {
             if (!res.ok) {
@@ -205,7 +208,6 @@
             const d = await res.json();
             const responsavelId = d.responsavelId ?? d.RESPONSAVEL_ID;
 
-            // Pré-preenche os campos com os dados da demanda
             document.getElementById("titulo").value = d.titulo || "";
             document.getElementById("descricao").value = d.descricao || "";
             document.getElementById("projeto").value = d.projetoId ?? d.PROJETO_ID ?? "";
@@ -219,21 +221,20 @@
               document.getElementById("corpoDemanda").style.display = "none";
               document.querySelector("#rodapeDemanda").style.display = "none";
             } else {
-              // Se for Membro, só pode editar o campo status
               if (usuarioEd.perfil === "Membro da Equipe") {
                 document.querySelectorAll("#corpoDemanda input, #corpoDemanda select, #corpoDemanda textarea").forEach((el) => {
                   el.disabled = true;
                 });
-                // Habilita apenas o select de status se existir
                 const statusSelect = document.getElementById("statusDemanda");
                 if (statusSelect) statusSelect.disabled = false;
               }
             }
           })
           .catch(() => {
-            // Em caso de erro, permite tentar (o backend vai validar de qualquer forma)
           });
       }
+
+      inicializar();
     </script>
 </body>
 </html>

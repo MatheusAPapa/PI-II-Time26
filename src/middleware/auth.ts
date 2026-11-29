@@ -1,7 +1,7 @@
+// Rafael Salazar Ahumada Comitre
+// Middleware de autenticação e autorização conforme Aula 11 (express-session + cookies)
+
 import { Request, Response, NextFunction } from "express";
-import { usuarios } from "../data/dados";
-import { consultar } from "../data/conexao";
-import { oracleDisponível } from "../BD";
 
 export interface UsuarioAutenticado {
   id: number;
@@ -12,71 +12,29 @@ export interface UsuarioAutenticado {
 
 /*
   Middleware de autenticação.
-  Extrai o ID do usuário do cabeçalho x-usuario-id, busca o usuário
-  (Oracle ou memória) e anexa em req.usuario.
-  Se não houver cabeçalho ou usuário não encontrado, retorna 401.
+  Verifica se req.session.usuario existe (criado pelo login).
+  Se não houver sessão, retorna 401 Unauthorized.
+  Se houver, anexa os dados do usuário em req.usuario e chama next().
 */
 export function autenticar(
   req: Request,
   res: Response,
   next: NextFunction
 ): void {
-  const usuarioId = req.headers["x-usuario-id"]
-    ? Number(req.headers["x-usuario-id"])
-    : null;
+  const usuario = (req as any).session?.usuario;
 
-  if (!usuarioId) {
-    res.status(401).json({ erro: "Você precisa estar logado para acessar este recurso." });
+  if (!usuario) {
+    res.status(401).json({ erro: "Usuário não autenticado." });
     return;
   }
 
-  async function carregar() {
-    if (oracleDisponível) {
-      try {
-        const linhas = await consultar<any>(
-          `SELECT ID, NOME, EMAIL, PERFIL FROM USUARIOS WHERE ID = :usuarioId`,
-          { usuarioId }
-        );
-        if (linhas.length === 0) {
-          res.status(401).json({ erro: "Usuário não encontrado." });
-          return;
-        }
-        const u = linhas[0];
-        (req as any).usuario = {
-          id: u.ID,
-          nome: u.NOME,
-          email: u.EMAIL,
-          perfil: u.PERFIL,
-        };
-        next();
-        return;
-      } catch {
-        // Fallback para memória abaixo
-      }
-    }
-
-    const u = usuarios.find((x) => x.id === usuarioId);
-    if (!u) {
-      res.status(401).json({ erro: "Usuário não encontrado." });
-      return;
-    }
-    (req as any).usuario = {
-      id: u.id,
-      nome: u.nome,
-      email: u.email,
-      perfil: u.perfil,
-    };
-    next();
-  }
-
-  // Dispara a carga assíncrona; o next() é chamado dentro de carregar().
-  void carregar();
+  (req as any).usuario = usuario;
+  next();
 }
 
 /*
   Middleware de autorização por perfil.
-  Recebe um ou mais perfis permitidos. Se o usuário logado não tiver
-  um dos perfis, retorna 403.
+  Recebe um ou mais perfis permitidos. Se o usuário logado não tiver um dos perfis, retorna 403 Forbidden.
   Deve ser usado APÓS o middleware autenticar.
 */
 export function autorizar(...perfisPermitidos: string[]) {
@@ -96,9 +54,9 @@ export function autorizar(...perfisPermitidos: string[]) {
   };
 }
 
-/*
-  Devolve o usuário autenticado anexado ao req pelo middleware autenticar.
-*/
+
+//  Devolve o usuário autenticado anexado ao req pelo middleware autenticar.
+
 export function obterUsuarioReq(req: Request): UsuarioAutenticado | null {
   const u = (req as any).usuario;
   return u ?? null;

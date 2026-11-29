@@ -3,126 +3,113 @@
 
   O que a rota faz:
   - Esta rota do tipo GET (/demandas) é responsável por fornecer a listagem de todas as demandas cadastradas.
-  - Ela retorna os dados estruturados em formato JSON utilizando os dados do banco Oracle (via consultas.ts).
-  - Traduz os identificadores numéricos de projetos e usuários para seus respectivos nomes legíveis.
+  - Ela retorna os dados estruturados em formato JSON utilizando o banco Oracle.
+  - Traduz os identificadores numéricos de projetos e usuários para seus respectivos nomes legíveis via JOIN no SQL.
   - Permite filtrar os resultados por status, responsável ou termos de busca.
-  - Valida login e perfil do usuário via cabeçalho x-usuario-id.
+  - Valida login e perfil do usuário via sessão (middleware autenticar).
 */
 
 import { Router, Request, Response } from "express";
 import { autenticar } from "../middleware/auth";
-import { buscarDemandas, buscarProjetos, buscarUsuarios } from "../data/consultas";
-import { oracleDisponível } from "../BD";
-import { demandas, projetos, usuarios, projetosDoUsuario } from "../data/dados";
-import { Demanda } from "../data/tipo";
+import { consultar } from "../data/conexao";
 
 // Inicializa o roteador do Express para as rotas de demandas
 const router = Router();
-
-/*
-  Função para associar os IDs numéricos aos nomes reais dos projetos e usuários,
-  facilitando a exibição correta na tela de listagem.
-*/
-function formatarDadosDemanda(
-  itemDemanda: Demanda,
-  projetos: { id: number; nome: string }[],
-  usuarios: { id: number; nome: string }[]
-) {
-  const projetoEncontrado = projetos.find((proj) => proj.id === itemDemanda.projetoId);
-  const responsavelEncontrado = usuarios.find((user) => user.id === itemDemanda.responsavelId);
-
-  return {
-    id: itemDemanda.id,
-    titulo: itemDemanda.titulo,
-    tipo: itemDemanda.tipo,
-    prioridade: itemDemanda.prioridade,
-    status: itemDemanda.status,
-    projeto: projetoEncontrado ? projetoEncontrado.nome : "Não informado",
-    responsavel: responsavelEncontrado ? responsavelEncontrado.nome : "Não atribuído",
-    responsavelId: itemDemanda.responsavelId ?? null,
-    dataCriacao: itemDemanda.dataCriacao || "Sem data",
-    prazo: itemDemanda.prazo || "Sem prazo",
-  };
-}
 
 // Configuração da rota GET 
 router.get("/", autenticar, async (req: Request, res: Response) => {
   try {
     // Usuário já autenticado pelo middleware (disponível em req.usuario)
     const usuarioLogado = (req as any).usuario;
-
-    // Busca projetos e usuários para traduzir IDs em nomes
-    let demandasLista: Demanda[] = [];
-    let projetosLista: { id: number; nome: string }[] = projetos;
-    let usuariosLista: { id: number; nome: string }[] = usuarios;
-
-    if (oracleDisponível) {
-      try {
-        const [demandasBanco, projetosBanco, usuariosBanco] = await Promise.all([
-          buscarDemandas(),
-          buscarProjetos(),
-          buscarUsuarios(),
-        ]);
-        demandasLista = demandasBanco;
-        projetosLista = projetosBanco.map((p: any) => ({ id: p.id, nome: p.nome }));
-        usuariosLista = usuariosBanco.map((u: any) => ({ id: u.id, nome: u.nome }));
-      } catch (erro) {
-        console.error("Erro ao buscar do Oracle, usando memória:", erro);
-        demandasLista = demandas;
-      }
-    } else {
-      demandasLista = demandas;
-    }
-
-    // FILTRO POR PERFIL (conforme Documento de Visão item 2.1):
-    //   - Administrador: vê todas as demandas
-    //   - Líder de Projeto: apenas demandas dos projetos aos quais está vinculado
-    //   - Membro da Equipe: demandas dos projetos vinculados OU atribuídas a ele
     const idUsuario = usuarioLogado.id;
     const perfil = usuarioLogado.perfil;
 
+    // Constrói o filtro de projetos conforme o perfil do usuário
+    let filtroProjetoSql = "";
+
     if (perfil !== "Administrador" && idUsuario !== undefined) {
-      const projetosPermitidos = projetosDoUsuario(idUsuario, perfil);
-      demandasLista = demandasLista.filter((d) => {
-        const projetoVinculado = projetosPermitidos.includes(d.projetoId);
-        const eResponsavel = d.responsavelId !== null && d.responsavelId === idUsuario;
-        if (perfil === "Líder de Projeto") {
-          return projetoVinculado;
-        }
-        if (perfil === "Membro da Equipe") {
-          return projetoVinculado || eResponsavel;
-        }
-        return false;
-      });
+      if (perfil === "Líder de Projeto") {
+        // Líder vê apenas demandas de projetos aos quais está vinculado
+        filtroProjetoSql = `
+          AND D.PROJETO_ID IN (
+            SELECT PU.PROJETO_ID FROM PROJETO_USUARIO PU WHERE PU.USUARIO_ID = :idUsuario
+          )
+        `;
+      } else if (perfil === "Membro da Equipe") {
+        // Membro vê demandas de projetos vinculados OU demandas onde é responsável
+        filtroProjetoSql = `
+          AND (
+            D.PROJETO_ID IN (
+              SELECT PU.PROJETO_ID FROM PROJETO_USUARIO PU WHERE PU.USUARIO_ID = :idUsuario
+            )
+            OR D.RESPONSAVEL_ID = :idUsuario
+          )
+        `;
+      }
     }
 
-    // Mapeia as demandas aplicando a formatação de nomes legíveis
-    let listaDemandas = demandasLista.map((d) => formatarDadosDemanda(d, projetosLista, usuariosLista));
+    // Monta a consulta SQL com JOIN para trazer nomes legíveis
+    const sql = `
+      SELECT D.ID, D.TITULO, D.DESCRICAO, D.TIPO, D.PRIORIDADE, D.STATUS,
+             D.PROJETO_ID, D.RESPONSAVEL_ID,
+             TO_CHAR(D.DATA_CRIACAO, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_CRIACAO,
+             TO_CHAR(D.DATA_ATUALIZACAO, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_ATUALIZACAO,
+             TO_CHAR(D.PRAZO, 'YYYY-MM-DD') AS PRAZO,
+             P.NOME AS PROJETO_NOME,
+             U.NOME AS RESPONSAVEL_NOME
+        FROM DEMANDAS D
+        LEFT JOIN PROJETOS P ON D.PROJETO_ID = P.ID
+        LEFT JOIN USUARIOS U ON D.RESPONSAVEL_ID = U.ID
+       WHERE 1 = 1 ${filtroProjetoSql}
+    `;
 
-    let listaFiltrada = listaDemandas;
+    const binds: any = {};
+    if (perfil !== "Administrador" && idUsuario !== undefined) {
+      binds.idUsuario = idUsuario;
+    }
 
-    // Captura os parâmetros de filtro 
+    const linhas = await consultar<any>(sql, binds);
+
+    let listaDemandas = linhas.map((d: any) => ({
+      id: d.ID,
+      titulo: d.TITULO,
+      descricao: d.DESCRICAO,
+      tipo: d.TIPO,
+      prioridade: d.PRIORIDADE,
+      status: d.STATUS,
+      projetoId: d.PROJETO_ID,
+      responsavelId: d.RESPONSAVEL_ID,
+      dataCriacao: d.DATA_CRIACAO,
+      dataAtualizacao: d.DATA_ATUALIZACAO,
+      prazo: d.PRAZO,
+      projeto: d.PROJETO_NOME ?? "Não informado",
+      responsavel: d.RESPONSAVEL_NOME ?? "Não atribuído",
+    }));
+
+    // Captura os parâmetros de filtro
     const { status, responsavel, busca } = req.query;
 
     // Aplica o filtro de status, caso tenha sido enviado
     if (status) {
-      listaFiltrada = listaFiltrada.filter(
+      listaDemandas = listaDemandas.filter(
         (demanda) => demanda.status.toLowerCase() === String(status).toLowerCase()
       );
     }
 
     // Aplica o filtro de responsável, caso tenha sido enviado
     if (responsavel) {
-      listaFiltrada = listaFiltrada.filter(
+      listaDemandas = listaDemandas.filter(
         (demanda) => demanda.responsavel.toLowerCase().includes(String(responsavel).toLowerCase())
       );
     }
 
-    // Aplica o filtro de busca por texto 
+    // Aplica o filtro de busca por texto
     if (busca) {
       const termoBusca = String(busca).toLowerCase();
-      listaFiltrada = listaFiltrada.filter(
-        (demanda) => demanda.titulo.toLowerCase().includes(termoBusca) || String(demanda.id).includes(termoBusca)
+      listaDemandas = listaDemandas.filter(
+        (demanda) =>
+          demanda.titulo.toLowerCase().includes(termoBusca) ||
+          String(demanda.id).includes(termoBusca)
       );
     }
 
@@ -133,7 +120,7 @@ router.get("/", autenticar, async (req: Request, res: Response) => {
       const pesosPrioridade: Record<string, number> = { crítica: 4, alta: 3, média: 2, baixa: 1 };
       const pesosStatus: Record<string, number> = { aberta: 5, "em andamento": 4, "em revisão": 3, concluída: 2, cancelada: 1 };
 
-      listaFiltrada.sort((a, b) => {
+      listaDemandas.sort((a, b) => {
         if (campoOrdenacao === "prioridade") {
           return (pesosPrioridade[b.prioridade?.toLowerCase()] ?? 0) - (pesosPrioridade[a.prioridade?.toLowerCase()] ?? 0);
         }
@@ -152,16 +139,16 @@ router.get("/", autenticar, async (req: Request, res: Response) => {
       });
     }
 
-    // Retorna os dados em formato JSON 
+    // Retorna os dados em formato JSON
     return res.status(200).json({
-      quantidade: listaFiltrada.length,
-      demandas: listaFiltrada,
+      quantidade: listaDemandas.length,
+      demandas: listaDemandas,
     });
 
   } catch (erroServidor) {
     console.error("Erro na rota GET /demandas:", erroServidor);
-    // Retorna mensagem de erro padronizada caso algo falhe
-    return res.status(500).json({ mensagem: "Erro ao processar a listagem de demandas.", detalhe: String(erroServidor) });
+    const mensagemErro = erroServidor instanceof Error ? erroServidor.message : String(erroServidor);
+    return res.status(500).json({ mensagem: "Erro ao processar a listagem de demandas.", detalhe: mensagemErro });
   }
 });
 

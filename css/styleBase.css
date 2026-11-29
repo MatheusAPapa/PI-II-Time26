@@ -41,3 +41,24 @@ body {
 }
 
 a { color: inherit; }
+
+/* Botão Sair - padronizado em todas as telas */
+.btn-sair {
+  background: transparent;
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-sair:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}

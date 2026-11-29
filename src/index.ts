@@ -17,6 +17,7 @@
 import "dotenv/config";
 import express, { NextFunction, Request, Response } from "express";
 import cors from "cors";
+import session from "express-session";
 import { initPool, closePool } from "./BD";
 import path from "path";
 
@@ -32,8 +33,29 @@ const app = express();
 // Permite o servidor ler corpos JSON nas requisições (ex: POST /demandas)
 app.use(express.json());
 
-// Permite que o frontend (abrir no navegador direto) chame a API sem erro de CORS
-app.use(cors());
+// Configura sessão com cookies seguros (conforme Aula 11)
+app.use(
+  session({
+    name: "portal.sid",
+    secret: process.env.SESSION_SECRET || "chave-secreta-dev",
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: false, // true em produção com HTTPS
+      maxAge: 1000 * 60 * 60 * 2, // 2 horas
+    },
+  })
+);
+
+// Libera CORS com credenciais para o frontend (conforme Aula 11)
+app.use(
+  cors({
+    origin: ["http://localhost:5500", "http://localhost:3000"],
+    credentials: true,
+  })
+);
 
 // Serve arquivos estáticos do frontend (HTML, CSS, JS)
 // maxAge: 0 e etag: false desabilitam o cache do navegador, evitando respostas 304
@@ -102,9 +124,6 @@ app.use(
 
 // Conecta ao OracleDB antes de subir o servidor
 initPool()
-  .then(() => {
-    console.log("Pool do OracleDB conectado com sucesso.");
-  })
   .catch((erro) => {
     console.error("Erro ao conectar ao OracleDB:", erro.message);
     process.exit(1);

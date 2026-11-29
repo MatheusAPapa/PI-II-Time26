@@ -5,9 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Detalhes da Demanda</title>
-    <link rel="stylesheet" href="../css/styleBase.css?v=2">
-    <link rel="stylesheet" href="../css/styleDetalhesDaDemanda.css?v=2">
-    <script src="../js/auth.js"></script>
+    <link rel="stylesheet" href="/css/styleBase.css?v=2">
+    <link rel="stylesheet" href="/css/styleDashboard.css?v=2">
+    <link rel="stylesheet" href="/css/styleDetalhesDaDemanda.css?v=2">
+    <script src="/js/auth.js"></script>
 </head>
 <body>
     <div class="app">
@@ -114,149 +115,283 @@
                 <div id="historico-lista" style="border: 1px solid #ccc; padding: 1rem;">
                     <p>Carregando histórico...</p>
                 </div>
+
+                <!-- Botões de ação: Editar, Cancelar, Alterar Status -->
+                <div id="botoes-acao" style="margin-top: 1.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <button id="btnEditar" style="padding: 0.5rem 1rem; cursor: pointer;">Editar Demanda</button>
+                    <button id="btnCancelar" style="padding: 0.5rem 1rem; cursor: pointer; background: #ffe5e5; color: #cc0000; border: 1px solid #cc0000;">Cancelar Demanda</button>
+                    <select id="selectNovoStatus" style="padding: 0.5rem 1rem; cursor: pointer;" disabled>
+                        <option value="">Alterar status para...</option>
+                        <option value="Aberta">Aberta</option>
+                        <option value="Em andamento">Em andamento</option>
+                        <option value="Em revisão">Em revisão</option>
+                        <option value="Concluída">Concluída</option>
+                        <option value="Cancelada">Cancelada</option>
+                    </select>
+                    <button id="btnAtualizarStatus" style="padding: 0.5rem 1rem; cursor: pointer;" disabled>Atualizar Status</button>
+                </div>
             </div>
 
             <script>
-              const usuario = exigirLogin();
-              if (!usuario) {
-                throw new Error("Usuário não logado");
-              }
-
-              const params = new URLSearchParams(window.location.search);
-              const demandaId = params.get("id");
-
-              if (!demandaId) {
-                document.getElementById("erro-mensagem").textContent = "ID da demanda não informado.";
-                document.getElementById("aviso-erro").style.display = "block";
-              }
-
-              const API_BASE = "http://localhost:3000";
-
-              async function carregarDetalhes() {
-                try {
-                  const res = await fetch(`${API_BASE}/demandas/${demandaId}`, {
-                    headers: headersApi(),
-                  });
-                  if (!res.ok) {
-                    document.getElementById("erro-mensagem").textContent = `Erro ao carregar demanda: ${res.status}`;
-                    document.getElementById("aviso-erro").style.display = "block";
-                    return;
-                  }
-                  const d = await res.json();
-
-                  document.getElementById("detalhe-titulo").textContent = d.titulo || d.TITULO;
-                  document.getElementById("detalhe-tipo").textContent = d.tipo || d.TIPO;
-                  document.getElementById("detalhe-prioridade").textContent = d.prioridade || d.PRIORIDADE;
-                  document.getElementById("detalhe-status").textContent = d.status || d.STATUS;
-                  document.getElementById("detalhe-projeto").textContent = d.projeto || "Não informado";
-                  document.getElementById("detalhe-responsavel").textContent = d.responsavel || "Não atribuído";
-                  document.getElementById("detalhe-descricao").textContent = d.descricao || d.DESCRICAO || "";
-                  document.getElementById("detalhe-dataCriacao").textContent = d.dataCriacao || d.DATA_CRIACAO || "";
-                  document.getElementById("detalhe-prazo").textContent = d.prazo || d.PRAZO || "Sem prazo";
-
-                  document.getElementById("cardDemanda").style.display = "block";
-                } catch (erro) {
-                  document.getElementById("erro-mensagem").textContent = "Não foi possível conectar ao servidor.";
-                  document.getElementById("aviso-erro").style.display = "block";
-                }
-              }
-
-              async function carregarComentarios() {
-                try {
-                  const res = await fetch(`${API_BASE}/demandas/${demandaId}/comentarios`, {
-                    headers: headersApi(),
-                  });
-                  if (!res.ok) {
-                    document.getElementById("comentarios-lista").innerHTML = "<p>Erro ao carregar comentários.</p>";
-                    return;
-                  }
-                  const comentarios = await res.json();
-                  const container = document.getElementById("comentarios-lista");
-                  container.innerHTML = "";
-
-                  if (comentarios.length === 0) {
-                    container.innerHTML = "<p>Nenhum comentário.</p>";
-                    return;
-                  }
-
-                  comentarios.forEach((c) => {
-                    const div = document.createElement("div");
-                    div.style.borderBottom = "1px solid #eee";
-                    div.style.padding = "0.5rem 0";
-                    div.innerHTML = `
-                      <strong>${c.usuarioNome || "Usuário"}</strong> - ${c.dataHora || c.DATA_HORA}<br>
-                      ${c.texto || c.TEXTO}
-                    `;
-                    container.appendChild(div);
-                  });
-                } catch (erro) {
-                  document.getElementById("comentarios-lista").innerHTML = "<p>Erro ao carregar comentários.</p>";
-                }
-              }
-
-              async function carregarHistorico() {
-                try {
-                  const res = await fetch(`${API_BASE}/demandas/${demandaId}/historico`, {
-                    headers: headersApi(),
-                  });
-                  if (!res.ok) {
-                    document.getElementById("historico-lista").innerHTML = "<p>Erro ao carregar histórico.</p>";
-                    return;
-                  }
-                  const historico = await res.json();
-                  const container = document.getElementById("historico-lista");
-                  container.innerHTML = "";
-
-                  if (historico.length === 0) {
-                    container.innerHTML = "<p>Nenhuma alteração registrada.</p>";
-                    return;
-                  }
-
-                  historico.forEach((h) => {
-                    const div = document.createElement("div");
-                    div.style.borderBottom = "1px solid #eee";
-                    div.style.padding = "0.5rem 0";
-                    div.innerHTML = `
-                      <strong>${h.usuarioNome || "Usuário"}</strong> alterou <em>${h.campoAlterado || h.CAMPO_ALTERADO}</em> - ${h.dataHora || h.DATA_HORA}<br>
-                      De: ${h.valorAnterior || h.VALOR_ANTERIOR || "—"} → Para: ${h.valorNovo || h.VALOR_NOVO || "—"}
-                    `;
-                    container.appendChild(div);
-                  });
-                } catch (erro) {
-                  document.getElementById("historico-lista").innerHTML = "<p>Erro ao carregar histórico.</p>";
-                }
-              }
-
-              async function enviarComentario() {
-                const texto = document.getElementById("novoComentarioTexto").value.trim();
-                if (!texto) {
-                  alert("Digite um comentário.");
+              async function inicializar() {
+                const usuario = await exigirLogin();
+                if (!usuario) {
                   return;
                 }
 
-                try {
-                  const res = await fetch(`${API_BASE}/demandas/${demandaId}/comentarios`, {
-                    method: "POST",
-                    headers: headersApi(),
-                    body: JSON.stringify({ usuarioId: usuario.id, texto }),
-                  });
-                  if (res.ok) {
-                    document.getElementById("novoComentarioTexto").value = "";
-                    carregarComentarios();
-                  } else {
-                    const erro = await res.json().catch(() => ({}));
-                    alert("Erro ao enviar comentário: " + (erro.erro || erro.mensagem || res.status));
-                  }
-                } catch (erro) {
-                  alert("Não foi possível conectar ao servidor.");
+                const params = new URLSearchParams(window.location.search);
+                const demandaId = params.get("id");
+
+                if (!demandaId) {
+                  document.getElementById("erro-mensagem").textContent = "ID da demanda não informado.";
+                  document.getElementById("aviso-erro").style.display = "block";
+                  return;
                 }
+
+                const API_BASE = "http://localhost:3000";
+
+                async function carregarDetalhes() {
+                  try {
+                    const res = await fetch(`${API_BASE}/demandas/${demandaId}`, {
+                      headers: headersApi(),
+                      credentials: "include",
+                    });
+                    if (!res.ok) {
+                      document.getElementById("erro-mensagem").textContent = `Erro ao carregar demanda: ${res.status}`;
+                      document.getElementById("aviso-erro").style.display = "block";
+                      return;
+                    }
+                    const d = await res.json();
+
+                    document.getElementById("detalhe-titulo").textContent = d.titulo || d.TITULO;
+                    document.getElementById("detalhe-tipo").textContent = d.tipo || d.TIPO;
+                    document.getElementById("detalhe-prioridade").textContent = d.prioridade || d.PRIORIDADE;
+                    document.getElementById("detalhe-status").textContent = d.status || d.STATUS;
+                    document.getElementById("detalhe-projeto").textContent = d.projeto || "Não informado";
+                    document.getElementById("detalhe-responsavel").textContent = d.responsavel || "Não atribuído";
+                    document.getElementById("detalhe-descricao").textContent = d.descricao || d.DESCRICAO || "";
+                    document.getElementById("detalhe-dataCriacao").textContent = d.dataCriacao || d.DATA_CRIACAO || "";
+                    document.getElementById("detalhe-prazo").textContent = d.prazo || d.PRAZO || "Sem prazo";
+
+                    document.getElementById("cardDemanda").style.display = "block";
+
+                    // Configura botões de ação conforme perfil e status
+                    const btnEditar = document.getElementById("btnEditar");
+                    const btnCancelar = document.getElementById("btnCancelar");
+                    const selectNovoStatus = document.getElementById("selectNovoStatus");
+                    const btnAtualizarStatus = document.getElementById("btnAtualizarStatus");
+                    const statusAtual = (d.status || d.STATUS).toString();
+
+                    const podeEditar = podeEditarDemanda(d.responsavelId ?? d.RESPONSAVEL_ID);
+                    const podeCancelar = podeCancelarDemanda();
+                    const perfil = usuario.perfil;
+
+                    if (podeEditar) {
+                      btnEditar.style.display = "inline-block";
+                      btnEditar.onclick = () => {
+                        window.location.href = `ed-demanda.html?id=${demandaId}`;
+                      };
+                    } else {
+                      btnEditar.style.display = "none";
+                    }
+
+                    if (podeCancelar && statusAtual !== "Concluída" && statusAtual !== "Cancelada") {
+                      btnCancelar.style.display = "inline-block";
+                      btnCancelar.onclick = async () => {
+                        if (!confirm("Tem certeza que deseja cancelar esta demanda?")) return;
+                        try {
+                          const resCancelar = await fetch(`${API_BASE}/demandas/${demandaId}/cancelar`, {
+                            method: "PATCH",
+                            headers: headersApi(),
+                            credentials: "include",
+                          });
+                          if (resCancelar.ok) {
+                            alert("Demanda cancelada com sucesso!");
+                            window.location.href = "listagem.html";
+                          } else {
+                            const erro = await resCancelar.json().catch(() => ({}));
+                            alert("Erro ao cancelar: " + (erro.erro || erro.mensagem || resCancelar.status));
+                          }
+                        } catch (erro) {
+                          alert("Não foi possível conectar ao servidor.");
+                        }
+                      };
+                    } else {
+                      btnCancelar.style.display = "none";
+                    }
+
+                    // Status permitidos conforme perfil e ciclo de vida
+                    const transicoes = {
+                      "Aberta": ["Em andamento", "Cancelada"],
+                      "Em andamento": ["Em revisão", "Cancelada"],
+                      "Em revisão": ["Concluída", "Em andamento", "Cancelada"],
+                      "Concluída": [],
+                      "Cancelada": [],
+                    };
+
+                    const membroPermitidas = {
+                      "Aberta": ["Em andamento"],
+                      "Em andamento": ["Em revisão"],
+                    };
+
+                    let statusPermitidos = [];
+                    if (perfil === "Administrador" || perfil === "Líder de Projeto") {
+                      statusPermitidos = transicoes[statusAtual] || [];
+                    } else if (perfil === "Membro da Equipe") {
+                      statusPermitidos = membroPermitidas[statusAtual] || [];
+                    }
+
+                    // Remove Cancelada se já estiver cancelada ou concluída
+                    if (statusAtual === "Cancelada" || statusAtual === "Concluída") {
+                      statusPermitidos = [];
+                    }
+
+                    if (statusPermitidos.length > 0) {
+                      selectNovoStatus.disabled = false;
+                      btnAtualizarStatus.disabled = false;
+                      selectNovoStatus.innerHTML = '<option value="">Alterar status para...</option>';
+                      statusPermitidos.forEach((s) => {
+                        if (s !== statusAtual) {
+                          const opt = document.createElement("option");
+                          opt.value = s;
+                          opt.textContent = s;
+                          selectNovoStatus.appendChild(opt);
+                        }
+                      });
+
+                      btnAtualizarStatus.onclick = async () => {
+                        const novoStatus = selectNovoStatus.value;
+                        if (!novoStatus) return;
+                        try {
+                          const resPut = await fetch(`${API_BASE}/demandas/${demandaId}`, {
+                            method: "PUT",
+                            headers: headersApi(),
+                            credentials: "include",
+                            body: JSON.stringify({ status: novoStatus }),
+                          });
+                          if (resPut.ok) {
+                            alert("Status atualizado com sucesso!");
+                            window.location.reload();
+                          } else {
+                            const erro = await resPut.json().catch(() => ({}));
+                            alert("Erro ao atualizar status: " + (erro.erro || erro.mensagem || resPut.status));
+                          }
+                        } catch (erro) {
+                          alert("Não foi possível conectar ao servidor.");
+                        }
+                      };
+                    } else {
+                      selectNovoStatus.disabled = true;
+                      btnAtualizarStatus.disabled = true;
+                    }
+                  } catch (erro) {
+                    document.getElementById("erro-mensagem").textContent = "Não foi possível conectar ao servidor.";
+                    document.getElementById("aviso-erro").style.display = "block";
+                  }
+                }
+
+                async function carregarComentarios() {
+                  try {
+                    const res = await fetch(`${API_BASE}/demandas/${demandaId}/comentarios`, {
+                      headers: headersApi(),
+                      credentials: "include",
+                    });
+                    if (!res.ok) {
+                      document.getElementById("comentarios-lista").innerHTML = "<p>Erro ao carregar comentários.</p>";
+                      return;
+                    }
+                    const comentarios = await res.json();
+                    const container = document.getElementById("comentarios-lista");
+                    container.innerHTML = "";
+
+                    if (comentarios.length === 0) {
+                      container.innerHTML = "<p>Nenhum comentário.</p>";
+                      return;
+                    }
+
+                    comentarios.forEach((c) => {
+                      const div = document.createElement("div");
+                      div.style.borderBottom = "1px solid #eee";
+                      div.style.padding = "0.5rem 0";
+                      div.innerHTML = `
+                        <strong>${c.usuarioNome || "Usuário"}</strong> - ${c.dataHora || c.DATA_HORA}<br>
+                        ${c.texto || c.TEXTO}
+                      `;
+                      container.appendChild(div);
+                    });
+                  } catch (erro) {
+                    document.getElementById("comentarios-lista").innerHTML = "<p>Erro ao carregar comentários.</p>";
+                  }
+                }
+
+                async function carregarHistorico() {
+                  try {
+                    const res = await fetch(`${API_BASE}/demandas/${demandaId}/historico`, {
+                      headers: headersApi(),
+                      credentials: "include",
+                    });
+                    if (!res.ok) {
+                      document.getElementById("historico-lista").innerHTML = "<p>Erro ao carregar histórico.</p>";
+                      return;
+                    }
+                    const historico = await res.json();
+                    const container = document.getElementById("historico-lista");
+                    container.innerHTML = "";
+
+                    if (historico.length === 0) {
+                      container.innerHTML = "<p>Nenhuma alteração registrada.</p>";
+                      return;
+                    }
+
+                    historico.forEach((h) => {
+                      const div = document.createElement("div");
+                      div.style.borderBottom = "1px solid #eee";
+                      div.style.padding = "0.5rem 0";
+                      div.innerHTML = `
+                        <strong>${h.usuarioNome || "Usuário"}</strong> alterou <em>${h.campoAlterado || h.CAMPO_ALTERADO}</em> - ${h.dataHora || h.DATA_HORA}<br>
+                        De: ${h.valorAnterior || h.VALOR_ANTERIOR || "—"} → Para: ${h.valorNovo || h.VALOR_NOVO || "—"}
+                      `;
+                      container.appendChild(div);
+                    });
+                  } catch (erro) {
+                    document.getElementById("historico-lista").innerHTML = "<p>Erro ao carregar histórico.</p>";
+                  }
+                }
+
+                async function enviarComentario() {
+                  const texto = document.getElementById("novoComentarioTexto").value.trim();
+                  if (!texto) {
+                    alert("Digite um comentário.");
+                    return;
+                  }
+
+                  try {
+                    const res = await fetch(`${API_BASE}/demandas/${demandaId}/comentarios`, {
+                      method: "POST",
+                      headers: headersApi(),
+                      credentials: "include",
+                      body: JSON.stringify({ usuarioId: usuario.id, texto }),
+                    });
+                    if (res.ok) {
+                      document.getElementById("novoComentarioTexto").value = "";
+                      carregarComentarios();
+                    } else {
+                      const erro = await res.json().catch(() => ({}));
+                      alert("Erro ao enviar comentário: " + (erro.erro || erro.mensagem || res.status));
+                    }
+                  } catch (erro) {
+                    alert("Não foi possível conectar ao servidor.");
+                  }
+                }
+
+                document.getElementById("btnEnviarComentario").addEventListener("click", enviarComentario);
+
+                carregarDetalhes();
+                carregarComentarios();
+                carregarHistorico();
               }
 
-              document.getElementById("btnEnviarComentario").addEventListener("click", enviarComentario);
-
-              carregarDetalhes();
-              carregarComentarios();
-              carregarHistorico();
+              inicializar();
             </script>
         </main>
     </div>

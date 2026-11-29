@@ -182,14 +182,17 @@
 </div>
 
 <!--Script que busca os dados na API (GET /dashboard) e preenche esta página-->
-<script src="../js/auth.js"></script>
+    <script src="/js/auth.js"></script>
     <script>
-      // Oculta o link de Cadastro no sidebar se não for Admin ou Líder
-      if (!podeCadastrarDemanda()) {
-        const navCadastro = document.getElementById("navCadastro");
-        if (navCadastro) navCadastro.style.display = "none";
+      async function inicializar() {
+        await exigirLogin();
+        if (!podeCadastrarDemanda()) {
+          const navCadastro = document.getElementById("navCadastro");
+          if (navCadastro) navCadastro.style.display = "none";
+        }
       }
+      inicializar();
     </script>
-    <script src="../js/scriptDashboard.js"></script>
+    <script src="/js/scriptDashboard.js"></script>
 </body>
 </html>

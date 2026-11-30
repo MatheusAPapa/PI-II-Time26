@@ -6,18 +6,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Detalhes da Demanda</title>
     <link rel="stylesheet" href="../css/styleDetalhesDaDemanda.css">
+    <script src="../js/Validação da demanda.js" defer></script>
 </head>
 <body>
-  <div class="card">
+      <!-- Card principal que agrupa todos os campos -->
+      <div class="card">
+
+      <!-- Título principal da página -->
       <h1>Detalhes da Demanda</h1>
 
+      <!-- Campo para digitar o título da demanda -->
       <div class="campo">
         <p class="titulo">Título da Demanda</p>
+
+        <!-- Input permite digitar texto e placeholder exibe uma orientação -->
         <input type="text" placeholder="Digite aqui o Título da Demanda (max de 200 caracteres)">
       </div>
 
+      <!-- Campo para selecionar o tipo de demanda -->
       <div class="campo">
         <p class="titulo">Tipo de Demanda</p>
+
+        <!-- Agrupa os botões de seleção -->
         <div class="grupobotoes">
           <input type="radio" id="tarefa" name="tipo" value="Tarefa">
           <label for="tarefa">Tarefa</label>
@@ -33,9 +43,13 @@
         </div>
       </div>
 
+      <!-- Campo para selecionar a prioridade da demanda -->
       <div class="campo">
         <p class="titulo">Prioridade</p>
+
+        <!-- Agrupa as opções de prioridade -->
         <div class="grupobotoes">
+
           <input type="radio" id="critica" name="prioridade" value="Crítica">
           <label for="critica">Crítica</label>
 
@@ -50,22 +64,27 @@
         </div>
       </div>
 
+      <!-- Campo que apresenta o status inicial da demanda -->
       <div class="campo">
         <p class="titulo">Status</p>
+
+        <!-- Botão que exibe o status Aberta -->
         <button>Aberta</button>
       </div>
 
+      <!-- Campo para informar a descrição da demanda -->
       <div class="campo">
         <p class="titulo">Descrição Detalhada</p>
+
+        <!-- Input utilizado para digitar os detalhes da demanda -->
         <input type="text" placeholder="Digite aqui a Descrição (max de 500 caracteres)">
       </div>
 
       <br>
-      
+
+      <!-- Botão para cadastrar a demanda -->
       <button id="botaoCadastrar">Cadastrar Demanda</button>
     </div>
 
-    <script src="Validação da demanda.js"></script>
-    
 </body>
 </html>

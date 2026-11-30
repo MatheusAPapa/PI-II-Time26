@@ -68,11 +68,11 @@ botaoCadastrar.addEventListener("click", function() {
         );
         formValido=false;
 
-    } else if (titulo.length>50) {
+    } else if (titulo.length>200) {
         mostrarErro(
             campoTitulo,
             erroTitulo,
-            "O título deve possuir no máximo 50 caracteres"
+            "O título deve possuir no máximo 200 caracteres"
         );
         formValido=false;
     }
@@ -107,7 +107,7 @@ botaoCadastrar.addEventListener("click", function() {
         mostrarErro(
             campoDescricao,
             erroDescricao,
-            "A descrição deve possuir no máximo 200 caracteres"
+            "A descrição deve possuir no máximo 500 caracteres"
         );
         formValido=false;
     }

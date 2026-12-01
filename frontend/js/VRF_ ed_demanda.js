@@ -16,7 +16,7 @@ const Demanda = document.querySelector("#corpoDemanda");
 const campoProjeto = document.querySelector("#projeto");
 const campoTipoDaDemanda = document.querySelector("#tipoDemanda");
 const campoTitulo = document.querySelector("#titulo");
-const campoDataInicio = document.querySelector("#datai");
+const campoDataCriacao = document.querySelector("#dataCriacao");
 const campoPrazo = document.querySelector("#prazo");
 const campoDescricao = document.querySelector("#descricao");
 const campoResponsavel = document.querySelector("#responsavel");
@@ -26,7 +26,7 @@ const btnStatus = document.getElementById("statusDemanda");
 const erroProjeto = document.querySelector("#erroProjeto");
 const erroTipoDaDemanda = document.querySelector("#erroTipoDemanda");
 const erroTitulo = document.querySelector("#erroTitulo");
-const erroDataInicio = document.querySelector("#erroDatai");
+const erroDataCriacao = document.querySelector("#erroDataCriacao");
 const erroPrazo = document.querySelector("#erroPrazo");
 const erroDescricao = document.querySelector("#erroDescricao");
 const erroResponsavel = document.querySelector("#erroResponsavel");
@@ -36,7 +36,7 @@ const camposComErro = [
 campoProjeto,
 campoTipoDaDemanda,
 campoTitulo,
-campoDataInicio,
+campoDataCriacao,
 campoPrazo,
 campoDescricao,
 campoResponsavel,
@@ -47,7 +47,7 @@ const mensagensDeErro = [
 erroProjeto,
 erroTipoDaDemanda,
 erroTitulo,
-erroDataInicio,
+erroDataCriacao,
 erroPrazo,
 erroDescricao,
 erroResponsavel,
@@ -77,6 +77,8 @@ if (usuario.perfil === "Membro da Equipe") {
   document.querySelectorAll("#corpoDemanda input, #corpoDemanda select, #corpoDemanda textarea").forEach((el) => {
     if (el.id !== "statusDemanda") el.disabled = true;
   });
+  const btnCancelar = document.querySelector(".cancelarDemanda");
+  if (btnCancelar) btnCancelar.style.display = "none";
 }
 
 // Carrega projetos para o select
@@ -152,7 +154,8 @@ async function carregarDemanda() {
     campoTipoDaDemanda.value = campo('TIPO', 'tipo') || "";
     campoPrioridade.value = campo('PRIORIDADE', 'prioridade') || "";
     campoPrazo.value = campo('PRAZO', 'prazo') ? String(campo('PRAZO', 'prazo')).split("T")[0] : "";
-    campoDataInicio.value = campo('DATA_INICIO', 'dataInicio') ? String(campo('DATA_INICIO', 'dataInicio')).split("T")[0] : "";
+    const dataCriacao = campo('DATA_CRIACAO', 'dataCriacao');
+    campoDataCriacao.value = dataCriacao ? String(dataCriacao).split("T")[0] : "";
     campoResponsavel.value = campo('RESPONSAVEL_ID', 'responsavelId') || "";
     if (btnStatus) btnStatus.value = campo('STATUS', 'status') || "";
   } catch (erro) {
@@ -213,7 +216,6 @@ limparErros();
 const projeto = campoProjeto.value;
 const tipoDemanda = campoTipoDaDemanda.value;
 const titulo = campoTitulo.value.trim();
-const datai = campoDataInicio.value;
 const prazo = campoPrazo.value;
 const descricao = campoDescricao.value.trim();
 const responsavel = campoResponsavel.value;
@@ -234,7 +236,6 @@ if (usuario.perfil === "Membro da Equipe") {
     projetoId: projeto ? Number(projeto) : undefined,
     responsavelId: responsavel ? Number(responsavel) : null,
     prazo: prazo || null,
-    dataInicio: datai || null,
     status: btnStatus ? btnStatus.value.trim() : undefined,
   };
 }

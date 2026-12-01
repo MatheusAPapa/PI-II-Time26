@@ -42,6 +42,7 @@ import { autenticar, autorizar } from "../middleware/auth";
 import { consultar } from "../data/conexao";
 import { oracleDisponível } from "../BD";
 import { demandas, projetos, usuarios, projetosDoUsuarioComBanco } from "../data/dados";
+import { historicoMemoria } from "../data/historico";
 import type { Demanda } from "../data/tipo";
 import {
   PRIORIDADES_VALIDAS,
@@ -307,6 +308,11 @@ router.post("/demandas", autenticar, autorizar("Administrador", "Líder de Proje
       }
     }
 
+    // Data de início (opcional; mesma validação de data real do prazo)
+    if (!valorEmBranco(corpo.dataInicio) && !prazoValido(corpo.dataInicio)) {
+      erros.push('O campo "dataInicio" deve estar no formato AAAA-MM-DD e ser uma data real.');
+    }
+
     // 7. Se houve qualquer erro, responde 400 e não cadastra nada
     if (erros.length > 0) {
       res.status(400).json({
@@ -327,7 +333,9 @@ router.post("/demandas", autenticar, autorizar("Administrador", "Líder de Proje
             PROJETO_ID, RESPONSAVEL_ID, DATA_INICIO, DATA_CRIACAO, DATA_ATUALIZACAO, PRAZO
           ) VALUES (
             :titulo, :descricao, :tipo, :prioridade, :status,
-            :projetoId, :responsavelId, :dataInicio, TO_DATE(:hoje, 'YYYY-MM-DD'), TO_DATE(:hoje, 'YYYY-MM-DD'),
+            :projetoId, :responsavelId,
+            CASE WHEN :dataInicio IS NOT NULL THEN TO_DATE(:dataInicio, 'YYYY-MM-DD') END,
+            TO_DATE(:hoje, 'YYYY-MM-DD'), TO_DATE(:hoje, 'YYYY-MM-DD'),
             CASE WHEN :prazo IS NOT NULL THEN TO_DATE(:prazo, 'YYYY-MM-DD') END
           )
         `, {
@@ -338,7 +346,7 @@ router.post("/demandas", autenticar, autorizar("Administrador", "Líder de Proje
           status: STATUS_INICIAL,
           projetoId: Number(corpo.projetoId),
           responsavelId: temResponsavel ? Number(corpo.responsavelId) : null,
-          dataInicio: corpo.dataInicio ?? null,
+          dataInicio: valorEmBranco(corpo.dataInicio) ? null : corpo.dataInicio,
           hoje,
           prazo: temPrazo ? corpo.prazo : null,
         });
@@ -347,7 +355,6 @@ router.post("/demandas", autenticar, autorizar("Administrador", "Líder de Proje
         const demandaCriada = await consultar<any>(`
           SELECT ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS,
                  PROJETO_ID, RESPONSAVEL_ID,
-                 TO_CHAR(DATA_INICIO, 'YYYY-MM-DD') AS DATA_INICIO,
                  TO_CHAR(DATA_INICIO, 'YYYY-MM-DD') AS DATA_INICIO,
                  TO_CHAR(DATA_CRIACAO, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_CRIACAO,
                  TO_CHAR(DATA_ATUALIZACAO, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_ATUALIZACAO,
@@ -398,7 +405,7 @@ router.post("/demandas", autenticar, autorizar("Administrador", "Líder de Proje
       status: STATUS_INICIAL,
       projetoId: Number(corpo.projetoId),
       responsavelId: temResponsavel ? Number(corpo.responsavelId) : null,
-      dataInicio: corpo.dataInicio ?? null,
+      dataInicio: valorEmBranco(corpo.dataInicio) ? null : corpo.dataInicio,
       dataCriacao: hoje,
       dataAtualizacao: hoje,
       prazo: temPrazo ? corpo.prazo : null,
@@ -458,7 +465,7 @@ router.get("/projetos", autenticar, async (_req: Request, res: Response) => {
 });
 
 // Rota: PUT /demandas/:id - editar demanda existente
-router.put("/demandas/:id", autenticar, autorizar("Administrador", "Líder de Projeto"), async (req: Request, res: Response) => {
+router.put("/demandas/:id", autenticar, async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
 
@@ -526,6 +533,8 @@ router.put("/demandas/:id", autenticar, autorizar("Administrador", "Líder de Pr
       if (!projetosPermitidos.includes(projetoIdDemanda)) {
         return res.status(403).json({ erro: "Líder de Projeto só pode editar demandas de projetos aos quais está vinculado." });
       }
+    } else if (perfil !== "Administrador") {
+      return res.status(403).json({ erro: "Perfil sem permissão para editar demandas." });
     }
 
     if (camposEnviados.length === 0) {
@@ -594,11 +603,36 @@ router.put("/demandas/:id", autenticar, autorizar("Administrador", "Líder de Pr
       }
     }
 
+    // Data de início (opcional; mesma validação de data real do prazo)
+    if (!valorEmBranco(corpo.dataInicio) && !prazoValido(corpo.dataInicio)) {
+      erros.push('O campo "dataInicio" deve estar no formato AAAA-MM-DD e ser uma data real.');
+    }
+
     if (erros.length > 0) {
       return res.status(400).json({ erro: "Dados inválidos.", detalhes: erros });
     }
 
     const hoje = obterDataHoje();
+    // Permite limpar DATA_INICIO quando o campo é enviado vazio.
+    const limparDataInicio = Object.prototype.hasOwnProperty.call(corpo, "dataInicio") &&
+      valorEmBranco(corpo.dataInicio);
+
+    // Campos alterados, registrados no histórico tanto no Oracle quanto em memória.
+    const camposParaHistorico: Array<{ campo: string; valorAnterior: any; valorNovo: any }> = [];
+    if (corpo.status !== undefined && corpo.status !== statusAtualPUT) {
+      camposParaHistorico.push({ campo: "status", valorAnterior: statusAtualPUT, valorNovo: corpo.status });
+    }
+    if (corpo.responsavelId !== undefined) {
+      const respAnt = demandaAtual.RESPONSAVEL_ID ?? demandaAtual.responsavelId;
+      camposParaHistorico.push({ campo: "responsavel", valorAnterior: respAnt, valorNovo: corpo.responsavelId });
+    }
+    if (corpo.prioridade !== undefined && corpo.prioridade !== (demandaAtual.PRIORIDADE ?? demandaAtual.prioridade)) {
+      camposParaHistorico.push({ campo: "prioridade", valorAnterior: demandaAtual.PRIORIDADE ?? demandaAtual.prioridade, valorNovo: corpo.prioridade });
+    }
+    if (corpo.prazo !== undefined) {
+      const prazoAnt = demandaAtual.PRAZO ?? demandaAtual.prazo;
+      camposParaHistorico.push({ campo: "prazo", valorAnterior: prazoAnt, valorNovo: corpo.prazo });
+    }
 
     if (oracleDisponível) {
       try {
@@ -611,7 +645,11 @@ router.put("/demandas/:id", autenticar, autorizar("Administrador", "Líder de Pr
               STATUS = NVL(:status, STATUS),
               PROJETO_ID = NVL(:projetoId, PROJETO_ID),
               RESPONSAVEL_ID = NVL(:responsavelId, RESPONSAVEL_ID),
-              DATA_INICIO = NVL(:dataInicio, DATA_INICIO),
+              DATA_INICIO = CASE
+                WHEN :limparDataInicio = 1 THEN NULL
+                WHEN :dataInicio IS NOT NULL THEN TO_DATE(:dataInicio, 'YYYY-MM-DD')
+                ELSE DATA_INICIO
+              END,
               DATA_ATUALIZACAO = TO_DATE(:hoje, 'YYYY-MM-DD'),
               PRAZO = CASE WHEN :prazo IS NOT NULL THEN TO_DATE(:prazo, 'YYYY-MM-DD') ELSE PRAZO END
             WHERE ID = :id
@@ -621,31 +659,16 @@ router.put("/demandas/:id", autenticar, autorizar("Administrador", "Líder de Pr
           tipo: corpo.tipo ?? null,
           prioridade: corpo.prioridade ?? null,
           status: corpo.status ?? null,
-          projetoId: corpo.projetoId !== undefined ? Number(corpo.projetoId) : null,
-          responsavelId: corpo.responsavelId !== undefined ? Number(corpo.responsavelId) : null,
-          dataInicio: corpo.dataInicio ?? null,
+          projetoId: !valorEmBranco(corpo.projetoId) ? Number(corpo.projetoId) : null,
+          responsavelId: !valorEmBranco(corpo.responsavelId) ? Number(corpo.responsavelId) : null,
+          dataInicio: valorEmBranco(corpo.dataInicio) ? null : corpo.dataInicio,
+          limparDataInicio: limparDataInicio ? 1 : 0,
           hoje,
           prazo: corpo.prazo ?? null,
           id,
         });
 
-        // Registra histórico de alterações nos campos que mudaram
-        const camposParaHistorico: Array<{ campo: string; valorAnterior: any; valorNovo: any }> = [];
-        if (corpo.status !== undefined && corpo.status !== statusAtualPUT) {
-          camposParaHistorico.push({ campo: "status", valorAnterior: statusAtualPUT, valorNovo: corpo.status });
-        }
-        if (corpo.responsavelId !== undefined) {
-          const respAnt = demandaAtual.RESPONSAVEL_ID ?? demandaAtual.responsavelId;
-          camposParaHistorico.push({ campo: "responsavel", valorAnterior: respAnt, valorNovo: corpo.responsavelId });
-        }
-        if (corpo.prioridade !== undefined && corpo.prioridade !== (demandaAtual.PRIORIDADE ?? demandaAtual.prioridade)) {
-          camposParaHistorico.push({ campo: "prioridade", valorAnterior: demandaAtual.PRIORIDADE ?? demandaAtual.prioridade, valorNovo: corpo.prioridade });
-        }
-        if (corpo.prazo !== undefined) {
-          const prazoAnt = demandaAtual.PRAZO ?? demandaAtual.prazo;
-          camposParaHistorico.push({ campo: "prazo", valorAnterior: prazoAnt, valorNovo: corpo.prazo });
-        }
-
+        // Registra histórico de alterações no Oracle
         for (const h of camposParaHistorico) {
           await consultar<any>(`
             INSERT INTO HISTORICO_ALTERACOES (DEMANDA_ID, USUARIO_ID, CAMPO_ALTERADO, VALOR_ANTERIOR, VALOR_NOVO)
@@ -662,6 +685,7 @@ router.put("/demandas/:id", autenticar, autorizar("Administrador", "Líder de Pr
         const demandaAtualizada = await consultar<any>(`
           SELECT ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS,
                  PROJETO_ID, RESPONSAVEL_ID,
+                 TO_CHAR(DATA_INICIO, 'YYYY-MM-DD') AS DATA_INICIO,
                  TO_CHAR(DATA_CRIACAO, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_CRIACAO,
                  TO_CHAR(DATA_ATUALIZACAO, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_ATUALIZACAO,
                  TO_CHAR(PRAZO, 'YYYY-MM-DD') AS PRAZO
@@ -698,11 +722,23 @@ router.put("/demandas/:id", autenticar, autorizar("Administrador", "Líder de Pr
       if (corpo.tipo) d.tipo = corpo.tipo;
       if (corpo.prioridade) d.prioridade = corpo.prioridade;
       if (corpo.status) d.status = corpo.status;
-      if (corpo.projetoId !== undefined) d.projetoId = Number(corpo.projetoId);
-      if (corpo.responsavelId !== undefined) d.responsavelId = corpo.responsavelId ? Number(corpo.responsavelId) : null;
+      if (!valorEmBranco(corpo.projetoId)) d.projetoId = Number(corpo.projetoId);
+      if (corpo.responsavelId !== undefined) d.responsavelId = valorEmBranco(corpo.responsavelId) ? null : Number(corpo.responsavelId);
       if (corpo.prazo !== undefined) d.prazo = corpo.prazo ?? null;
-      if (corpo.dataInicio !== undefined) d.dataInicio = corpo.dataInicio;
+      if (corpo.dataInicio !== undefined) d.dataInicio = valorEmBranco(corpo.dataInicio) ? null : corpo.dataInicio;
       d.dataAtualizacao = hoje;
+
+      for (const h of camposParaHistorico) {
+        historicoMemoria.push({
+          id: historicoMemoria.length > 0 ? Math.max(...historicoMemoria.map((x) => x.id)) + 1 : 1,
+          demandaId: id,
+          usuarioId: idUsuario,
+          campoAlterado: h.campo,
+          valorAnterior: h.valorAnterior !== null && h.valorAnterior !== undefined ? String(h.valorAnterior) : null,
+          valorNovo: h.valorNovo !== null && h.valorNovo !== undefined ? String(h.valorNovo) : null,
+          dataHora: new Date().toISOString(),
+        });
+      }
       return res.status(200).json(d);
     }
 

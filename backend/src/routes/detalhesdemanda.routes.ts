@@ -4,6 +4,7 @@ import { autenticar } from "../middleware/auth";
 import { consultar } from "../data/conexao";
 import { oracleDisponível } from "../BD";
 import { demandas, usuarios, projetos, projetosDoUsuario, projetosDoUsuarioComBanco } from "../data/dados";
+import { historicoMemoria } from "../data/historico";
 // Rotas de Detalhes da Demanda
 const router = Router();
 
@@ -354,16 +355,6 @@ router.post("/demandas/:id/comentarios", autenticar, async (req: Request, res: R
 });
 
 // Histórico de alterações de uma demanda
-const historicoMemoria: {
-    id: number;
-    demandaId: number;
-    usuarioId: number;
-    campoAlterado: string;
-    valorAnterior: string | null;
-    valorNovo: string | null;
-    dataHora: string;
-}[] = [];
-
 router.get("/demandas/:id/historico", autenticar, async (req: Request, res: Response) => {
     const id = Number(req.params.id);
 

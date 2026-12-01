@@ -122,7 +122,7 @@ function montarTabela(dados) {
             item.status,
             item.projeto,
             item.responsavel,
-            item.dataCriacao,
+            item.dataCriacao ? String(item.dataCriacao).slice(0, 10) : "",
             item.prazo,
         ];
 
@@ -142,7 +142,7 @@ function montarTabela(dados) {
         });
         celulaAcoes.appendChild(botaoVer);
 
-        if (podeEditarDemanda(item.responsavelId)) {
+        if (podeEditarDemanda(item.responsavelId, item.status)) {
             const botaoEditar = document.createElement("button");
             botaoEditar.className = "btn-editar";
             botaoEditar.textContent = "Editar";

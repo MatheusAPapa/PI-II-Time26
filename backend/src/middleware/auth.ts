@@ -1,3 +1,8 @@
+/*
+  Matheus Augusto Papa Batista
+
+  Middlewares de autenticação por sessão e autorização por perfil.
+*/
 import { Request, Response, NextFunction } from "express";
 
 export interface UsuarioAutenticado {

@@ -68,12 +68,19 @@ router.get("/", autenticar, async (req: Request, res: Response, next: NextFuncti
 
     // Calcula a lista de projetos permitidos para filtrar (exceto Admin)
     let projetosPermitidos: number[] = [];
-    let filtroProjetoSql = "";
+    let filtroProjeto = "";
+
+    // Monta um único WHERE com todas as condições, evitando WHERE duplicado.
+    function condicoesSql(...condicoes: string[]): string {
+      const validas = condicoes.filter(Boolean);
+      return validas.length ? `WHERE ${validas.join(" AND ")}` : "";
+    }
+
     if (perfil !== "Administrador" && idUsuario !== undefined) {
       if (oracleDisponível) {
         projetosPermitidos = await projetosDoUsuarioComBanco(idUsuario, perfil);
         if (projetosPermitidos.length > 0) {
-          filtroProjetoSql = `WHERE PROJETO_ID IN (${projetosPermitidos.join(",")})`;
+          filtroProjeto = `PROJETO_ID IN (${projetosPermitidos.join(",")})`;
         } else {
           // Usuário não vinculado a nenhum projeto: dashboard vazio
           res.json({
@@ -99,7 +106,7 @@ router.get("/", autenticar, async (req: Request, res: Response, next: NextFuncti
       try {
         // --- Usa o banco Oracle ---
         // 1) Total de demandas
-        const totalLinhas = await consultar<any>(`SELECT COUNT(*) AS TOTAL FROM DEMANDAS ${filtroProjetoSql}`);
+        const totalLinhas = await consultar<any>(`SELECT COUNT(*) AS TOTAL FROM DEMANDAS ${condicoesSql(filtroProjeto)}`);
         const total = totalLinhas[0]?.TOTAL || 0;
 
         // 2) Contagem por status
@@ -109,7 +116,7 @@ router.get("/", autenticar, async (req: Request, res: Response, next: NextFuncti
         });
         const linhasStatus = await consultar<any>(`
           SELECT STATUS, COUNT(*) AS QTD
-            FROM DEMANDAS ${filtroProjetoSql}
+            FROM DEMANDAS ${condicoesSql(filtroProjeto)}
            GROUP BY STATUS`);
         linhasStatus.forEach((l: any) => {
           if (porStatus[l.STATUS] !== undefined) {
@@ -124,7 +131,7 @@ router.get("/", autenticar, async (req: Request, res: Response, next: NextFuncti
         });
         const linhasPrioridade = await consultar<any>(`
           SELECT PRIORIDADE, COUNT(*) AS QTD
-            FROM DEMANDAS ${filtroProjetoSql}
+            FROM DEMANDAS ${condicoesSql(filtroProjeto)}
            GROUP BY PRIORIDADE`);
         linhasPrioridade.forEach((l: any) => {
           if (porPrioridade[l.PRIORIDADE] !== undefined) {
@@ -139,7 +146,7 @@ router.get("/", autenticar, async (req: Request, res: Response, next: NextFuncti
         });
         const linhasTipo = await consultar<any>(`
           SELECT TIPO, COUNT(*) AS QTD
-            FROM DEMANDAS ${filtroProjetoSql}
+            FROM DEMANDAS ${condicoesSql(filtroProjeto)}
            GROUP BY TIPO`);
         linhasTipo.forEach((l: any) => {
           if (porTipo[l.TIPO] !== undefined) {
@@ -149,10 +156,13 @@ router.get("/", autenticar, async (req: Request, res: Response, next: NextFuncti
 
         // 5) Críticas em aberto
         const criticasLinhas = await consultar<any>(`
-          SELECT ID, TITULO, PROJETO_ID, RESPONSAVEL_ID, PRAZO
-            FROM DEMANDAS ${filtroProjetoSql}
-           WHERE PRIORIDADE = 'Crítica'
-             AND STATUS = 'Aberta'`);
+          SELECT ID, TITULO, TIPO, PRIORIDADE, STATUS, PROJETO_ID, RESPONSAVEL_ID,
+                 TO_CHAR(PRAZO, 'YYYY-MM-DD') AS PRAZO
+            FROM DEMANDAS ${condicoesSql(
+              filtroProjeto,
+              "PRIORIDADE = 'Crítica'",
+              "STATUS = 'Aberta'"
+            )}`);
 
         const projetosLinhas = await consultar<any>(`SELECT ID, NOME FROM PROJETOS`);
         const usuariosLinhas = await consultar<any>(`SELECT ID, NOME FROM USUARIOS`);
@@ -174,12 +184,15 @@ router.get("/", autenticar, async (req: Request, res: Response, next: NextFuncti
 
         // 6) Próximas do prazo
         const proximasLinhas = await consultar<any>(`
-          SELECT ID, TITULO, PROJETO_ID, RESPONSAVEL_ID, PRAZO
-            FROM DEMANDAS ${filtroProjetoSql}
-           WHERE PRAZO IS NOT NULL
-             AND STATUS NOT IN ('Concluída', 'Cancelada')
-             AND PRAZO >= TRUNC(SYSDATE)
-             AND PRAZO <= TRUNC(SYSDATE) + ${DIAS_PROXIMO_DO_PRAZO}
+          SELECT ID, TITULO, TIPO, PRIORIDADE, STATUS, PROJETO_ID, RESPONSAVEL_ID,
+                 TO_CHAR(PRAZO, 'YYYY-MM-DD') AS PRAZO
+            FROM DEMANDAS ${condicoesSql(
+              filtroProjeto,
+              "PRAZO IS NOT NULL",
+              "STATUS NOT IN ('Concluída', 'Cancelada')",
+              "PRAZO >= TRUNC(SYSDATE)",
+              `PRAZO <= TRUNC(SYSDATE) + ${DIAS_PROXIMO_DO_PRAZO}`
+            )}
            ORDER BY PRAZO ASC`);
 
         const proximasDoPrazo = proximasLinhas.map((d: any) => {

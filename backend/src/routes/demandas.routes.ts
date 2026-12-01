@@ -5,7 +5,7 @@
   - Esta rota do tipo GET (/demandas) é responsável por fornecer a listagem de todas as demandas cadastradas.
   - Ela retorna os dados estruturados em formato JSON utilizando os dados do banco Oracle (via consultas.ts).
   - Traduz os identificadores numéricos de projetos e usuários para seus respectivos nomes legíveis.
-  - Permite filtrar os resultados por status, responsável ou termos de busca.
+  - Permite filtrar por status, responsável ou texto no título, descrição e ID.
   - Valida login e perfil do usuário via cabeçalho x-usuario-id.
 */
 
@@ -34,6 +34,7 @@ function formatarDadosDemanda(
   return {
     id: itemDemanda.id,
     titulo: itemDemanda.titulo,
+    descricao: itemDemanda.descricao ?? "",
     tipo: itemDemanda.tipo,
     prioridade: itemDemanda.prioridade,
     status: itemDemanda.status,
@@ -125,6 +126,7 @@ router.get("/", autenticar, async (req: Request, res: Response) => {
       listaFiltrada = listaFiltrada.filter(
         (demanda) =>
           demanda.titulo.toLowerCase().includes(termoBusca) ||
+          demanda.descricao.toLowerCase().includes(termoBusca) ||
           String(demanda.id).includes(termoBusca) ||
           `00${demanda.id}`.includes(termoBusca) // ID formatado com zeros à esquerda (ex: "005")
       );

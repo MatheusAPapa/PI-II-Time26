@@ -37,11 +37,13 @@ Antes de rodar o projeto, você precisa ter instalado:
 Crie um arquivo `backend/.env` na raiz do backend com o seguinte conteúdo mínimo:
 
 ```env
-SESSION_SECRET=uma_chave_secreta_qualquer_para_sessao
+ORACLE_HOST=localhost
+ORACLE_PORT=1521
+ORACLE_SERVICE=XE
 ORACLE_USER=seu_usuario_oracle
 ORACLE_PASSWORD=sua_senha_oracle
-ORACLE_CONNECTION_STRING=localhost:1521/XEPDB1
 PORT=3000
+SESSION_SECRET=uma_chave_secreta_qualquer_para_sessao
 ```
 
 O `SESSION_SECRET` é obrigatório para assinar os cookies de sessão (`express-session`). Nunca suba esse arquivo para o repositório (ele já está no `.gitignore`).
@@ -65,7 +67,7 @@ npm install
 cd ..
 ```
 
-O frontend não precisa de instalação (é HTML/CSS/JS puro). Abra os arquivos `frontend/html/*.html` diretamente no navegador ou use um servidor estático (ex.: extensão "Live Server" do VS Code).
+O frontend não precisa de instalação (é HTML/CSS/JS puro). As telas são servidas pelo próprio backend, que também responde às chamadas da API.
 
 ---
 
@@ -78,7 +80,7 @@ O projeto utiliza Oracle. Execute o script de seed para criar as tabelas e inser
 @backend/seed_oracle.sql
 ```
 
-O arquivo `seed_oracle.sql` cria as tabelas `USUARIOS`, `PROJETOS`, `PROJETO_USUARIO`, `DEMANDAS` e `HISTORICO_ALTERACOES`, além de popular usuários, projetos e vínculos.
+O arquivo `seed_oracle.sql` cria as tabelas `PROJETOS`, `USUARIOS`, `PROJETO_USUARIO`, `DEMANDAS`, `COMENTARIOS` e `HISTORICO_ALTERACOES`, além de popular usuários, projetos, vínculos e demandas.
 
 ---
 
@@ -95,13 +97,13 @@ O servidor inicia na porta `3000` (ou na definida em `PORT` no `.env`). O script
 
 ### Frontend
 
-Abra no navegador:
+Com o backend rodando, abra no navegador:
 
 ```
-frontend/html/telaLogin.html
+http://localhost:3000/telaLogin.html
 ```
 
-Após o login, navegue pelas telas: listagem, cadastro, edição, detalhes e dashboard.
+Acessar qualquer outra tela sem estar logado redireciona para o login. Após entrar, navegue por listagem, cadastro, edição, detalhes e dashboard.
 
 ---
 
@@ -111,11 +113,11 @@ As contas abaixo são criadas pelo `seed_oracle.sql` e também existem como fall
 
 | Nome | E-mail | Senha | Perfil |
 |------|--------|-------|--------|
-| Ana Souza | ana.souza@pi2.com | `Ana@1234` | Administrador |
-| Bruno Lima | bruno.lima@pi2.com | `Bruno@1234` | Líder de Projeto |
-| Carla Mendes | carla.mendes@pi2.com | `Carla@1234` | Líder de Projeto |
-| Diego Rocha | diego.rocha@pi2.com | `Diego@1234` | Membro da Equipe |
-| Elisa Prado | elisa.prado@pi2.com | `Elisa@1234` | Membro da Equipe |
+| Ana Souza | ana.souza@pi2.com | `Admin123!` | Administrador |
+| Bruno Lima | bruno.lima@pi2.com | `Lider123#` | Líder de Projeto |
+| Carla Mendes | carla.mendes@pi2.com | `Lider123#` | Líder de Projeto |
+| Diego Rocha | diego.rocha@pi2.com | `Membro123_` | Membro da Equipe |
+| Elisa Prado | elisa.prado@pi2.com | `Membro123_` | Membro da Equipe |
 
 ---
 
@@ -134,7 +136,7 @@ Todas as rotas exigem autenticação via cookie de sessão (`portal.sid`), excet
 | POST | `/demandas` | Cadastra nova demanda | Admin, Líder |
 | GET | `/demandas` | Lista demandas (com filtros) | autenticado |
 | GET | `/demandas/:id` | Busca demanda por ID | autenticado |
-| PUT | `/demandas/:id` | Edita demanda | Admin, Líder |
+| PUT | `/demandas/:id` | Edita demanda (Membro só envia `status`) | Admin, Líder, Membro |
 | PATCH | `/demandas/:id/cancelar` | Cancela demanda (status Cancelada) | Admin, Líder |
 
 Regras de negócio por perfil (conforme escopo 2.1):

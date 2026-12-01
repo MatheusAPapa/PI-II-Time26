@@ -82,9 +82,9 @@
                     </div>
 
                     <div class="campo">
-                        <label>Data de início</label>
-                        <input type="date" id="datai">
-                        <span id="erroDatai"></span>
+                        <label>Data de criação</label>
+                        <input type="date" id="dataCriacao" readonly>
+                        <span id="erroDataCriacao"></span>
                     </div>
 
                     <div class="campo">
@@ -139,20 +139,5 @@
         </main>
     </div>
 
-    <script>
-      comSessao(function (usuarioEd) {
-      // Verifica permissão de edição com base no parâmetro ?id= da URL
-      const params = new URLSearchParams(window.location.search);
-      const demandaId = params.get("id");
-
-      // Bloqueia Membro da Equipe: não pode acessar a tela de edição
-      if (usuarioEd.perfil === "Membro da Equipe") {
-        document.getElementById("mensagemBloqueioEdicao").style.display = "block";
-        document.getElementById("corpoDemanda").style.display = "none";
-        document.querySelector("#rodapeDemanda").style.display = "none";
-        return;
-      }
-      });
-    </script>
 </body>
 </html>

@@ -1,3 +1,8 @@
+/*
+  Matheus Augusto Papa Batista
+
+  Configura e inicializa o pool de conexões com o OracleDB.
+*/
 import oracledb from "oracledb";
 import "dotenv/config";
 

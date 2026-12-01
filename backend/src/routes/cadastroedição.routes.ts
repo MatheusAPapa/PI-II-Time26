@@ -41,7 +41,7 @@ import { Router, Request, Response } from "express";
 import { autenticar, autorizar } from "../middleware/auth";
 import { consultar } from "../data/conexao";
 import { oracleDisponível } from "../BD";
-import { demandas, projetos, usuarios, projetosDoUsuario, projetosDoUsuarioComBanco } from "../data/dados";
+import { demandas, projetos, usuarios, projetosDoUsuarioComBanco } from "../data/dados";
 import type { Demanda } from "../data/tipo";
 import {
   PRIORIDADES_VALIDAS,
@@ -113,21 +113,24 @@ function obterDataHoje(): string {
 
 /*
   Verifica se uma data é feriado nacional consultando uma API externa.
-  Se a API estiver indisponível, permite o prazo (não bloqueia o cadastro)
-  mas registra o aviso no console.
+  O ano usado é o da própria data do prazo, não o ano atual.
+  Se a API estiver indisponível, o prazo é BLOQUEADO (conforme escopo 2.2.5),
+  pois é obrigatório verificar se a data é feriado.
 */
 async function prazoEhFeriado(dataTexto: string): Promise<boolean> {
+  const anoPrazo = new Date(dataTexto).getFullYear();
   try {
-    const resposta = await fetch(`https://brasilapi.com.br/api/feriados/v1/${new Date().getFullYear()}`);
+    const resposta = await fetch(`https://brasilapi.com.br/api/feriados/v1/${anoPrazo}`);
     if (!resposta.ok) {
-      console.warn("API de feriados indisponível. Permitindo prazo sem verificação.");
-      return false;
+      throw new Error(`API de feriados indisponível (status ${resposta.status}).`);
     }
     const feriados = await resposta.json();
     return feriados.some((f: any) => f.date === dataTexto);
   } catch (erro) {
-    console.warn("Não foi possível consultar a API de feriados:", (erro as Error).message);
-    return false;
+    // Bloqueia o prazo quando a API de feriados não pode ser consultada.
+    throw new Error(
+      `Não foi possível verificar se ${dataTexto} é feriado nacional. Verifique a conexão com a API de feriados.`
+    );
   }
 }
 
@@ -140,7 +143,7 @@ async function prazoEhFeriado(dataTexto: string): Promise<boolean> {
   Qualquer status → Cancelada (se não estiver concluída)
   Bloqueado: Andamento → Concluída direto, Andamento → Aberta, Concluída → qualquer outra
 */
-function transicaoStatusValida(statusAtual: string, novoStatus: string): boolean {
+function transicaoStatusValida(statusAtualPUT: string, novoStatus: string): boolean {
   const transicoesPermitidas: Record<string, string[]> = {
     Aberta: ["Em andamento", "Cancelada"],
     "Em andamento": ["Em revisão", "Cancelada"],
@@ -149,7 +152,7 @@ function transicaoStatusValida(statusAtual: string, novoStatus: string): boolean
     Cancelada: [],
   };
 
-  const permitidas = transicoesPermitidas[statusAtual];
+  const permitidas = transicoesPermitidas[statusAtualPUT];
   if (!permitidas) return false;
   return permitidas.includes(novoStatus);
 }
@@ -158,16 +161,16 @@ function transicaoStatusValida(statusAtual: string, novoStatus: string): boolean
   Verifica se o perfil do usuário tem permissão para realizar a transição de status.
   Membro da Equipe só pode: Aberta → Em andamento e Em andamento → Em revisão.
 */
-function perfilPodeMudarStatus(perfil: string, statusAtual: string, novoStatus: string): boolean {
+function perfilPodeMudarStatus(perfil: string, statusAtualPUT: string, novoStatus: string): boolean {
   if (perfil === "Administrador" || perfil === "Líder de Projeto") {
-    return transicaoStatusValida(statusAtual, novoStatus);
+    return transicaoStatusValida(statusAtualPUT, novoStatus);
   }
   if (perfil === "Membro da Equipe") {
     const permitidasParaMembro: Record<string, string[]> = {
       Aberta: ["Em andamento"],
       "Em andamento": ["Em revisão"],
     };
-    const permitidas = permitidasParaMembro[statusAtual];
+    const permitidas = permitidasParaMembro[statusAtualPUT];
     if (!permitidas) return false;
     return permitidas.includes(novoStatus);
   }
@@ -193,6 +196,15 @@ router.post("/demandas", autenticar, autorizar("Administrador", "Líder de Proje
 
     // Se a requisição vier sem corpo, usamos um objeto vazio para não quebrar.
     const corpo = req.body ?? {};
+
+    // Líder de Projeto só pode criar demanda em projeto ao qual está vinculado
+    if (perfil === "Líder de Projeto") {
+      const projetosPermitidos = await projetosDoUsuarioComBanco(usuarioLogado.id, perfil);
+      const projetoIdEnviado = corpo.projetoId !== undefined && corpo.projetoId !== null ? Number(corpo.projetoId) : null;
+      if (projetoIdEnviado === null || !projetosPermitidos.includes(projetoIdEnviado)) {
+        return res.status(403).json({ erro: "Líder de Projeto só pode criar demanda em projeto ao qual está vinculado." });
+      }
+    }
 
     // Em vez de parar no primeiro erro, juntamos todos e devolvemos de uma vez.
     const erros: string[] = [];
@@ -285,9 +297,13 @@ router.post("/demandas", autenticar, autorizar("Administrador", "Líder de Proje
 
     // 6. Prazo não pode ser feriado nacional (item 2.2.5 do escopo)
     if (temPrazo && prazoValido(corpo.prazo)) {
-      const ehFeriado = await prazoEhFeriado(corpo.prazo);
-      if (ehFeriado) {
-        erros.push(`A data ${corpo.prazo} é feriado nacional. Não é possível definir como prazo.`);
+      try {
+        const ehFeriado = await prazoEhFeriado(corpo.prazo);
+        if (ehFeriado) {
+          erros.push(`A data ${corpo.prazo} é feriado nacional. Não é possível definir como prazo.`);
+        }
+      } catch (erro) {
+        erros.push(erro instanceof Error ? erro.message : "Erro ao verificar feriado nacional.");
       }
     }
 
@@ -308,10 +324,10 @@ router.post("/demandas", autenticar, autorizar("Administrador", "Líder de Proje
         await consultar<any>(`
           INSERT INTO DEMANDAS (
             TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS,
-            PROJETO_ID, RESPONSAVEL_ID, DATA_CRIACAO, DATA_ATUALIZACAO, PRAZO
+            PROJETO_ID, RESPONSAVEL_ID, DATA_INICIO, DATA_CRIACAO, DATA_ATUALIZACAO, PRAZO
           ) VALUES (
             :titulo, :descricao, :tipo, :prioridade, :status,
-            :projetoId, :responsavelId, TO_DATE(:hoje, 'YYYY-MM-DD'), TO_DATE(:hoje, 'YYYY-MM-DD'),
+            :projetoId, :responsavelId, :dataInicio, TO_DATE(:hoje, 'YYYY-MM-DD'), TO_DATE(:hoje, 'YYYY-MM-DD'),
             CASE WHEN :prazo IS NOT NULL THEN TO_DATE(:prazo, 'YYYY-MM-DD') END
           )
         `, {
@@ -322,6 +338,7 @@ router.post("/demandas", autenticar, autorizar("Administrador", "Líder de Proje
           status: STATUS_INICIAL,
           projetoId: Number(corpo.projetoId),
           responsavelId: temResponsavel ? Number(corpo.responsavelId) : null,
+          dataInicio: corpo.dataInicio ?? null,
           hoje,
           prazo: temPrazo ? corpo.prazo : null,
         });
@@ -330,6 +347,8 @@ router.post("/demandas", autenticar, autorizar("Administrador", "Líder de Proje
         const demandaCriada = await consultar<any>(`
           SELECT ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS,
                  PROJETO_ID, RESPONSAVEL_ID,
+                 TO_CHAR(DATA_INICIO, 'YYYY-MM-DD') AS DATA_INICIO,
+                 TO_CHAR(DATA_INICIO, 'YYYY-MM-DD') AS DATA_INICIO,
                  TO_CHAR(DATA_CRIACAO, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_CRIACAO,
                  TO_CHAR(DATA_ATUALIZACAO, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_ATUALIZACAO,
                  TO_CHAR(PRAZO, 'YYYY-MM-DD') AS PRAZO
@@ -349,6 +368,7 @@ router.post("/demandas", autenticar, autorizar("Administrador", "Líder de Proje
           status: d.STATUS,
           projetoId: d.PROJETO_ID,
           responsavelId: d.RESPONSAVEL_ID,
+          dataInicio: d.DATA_INICIO,
           dataCriacao: d.DATA_CRIACAO,
           dataAtualizacao: d.DATA_ATUALIZACAO,
           prazo: d.PRAZO,
@@ -378,6 +398,7 @@ router.post("/demandas", autenticar, autorizar("Administrador", "Líder de Proje
       status: STATUS_INICIAL,
       projetoId: Number(corpo.projetoId),
       responsavelId: temResponsavel ? Number(corpo.responsavelId) : null,
+      dataInicio: corpo.dataInicio ?? null,
       dataCriacao: hoje,
       dataAtualizacao: hoje,
       prazo: temPrazo ? corpo.prazo : null,
@@ -423,11 +444,11 @@ router.get("/projetos", autenticar, async (_req: Request, res: Response) => {
         // Fallback para memória abaixo
       }
     }
-    // Fallback: usa dados em memória
+    // Fallback: usa dados em memória (via projetosDoUsuarioComBanco, que cai na memória se Oracle estiver indisponível)
     if (perfil === "Administrador") {
       return res.json(projetos);
     } else {
-      const idsPermitidos = projetosDoUsuario(idUsuario, perfil);
+      const idsPermitidos = await projetosDoUsuarioComBanco(idUsuario, perfil);
       return res.json(projetos.filter((p) => idsPermitidos.includes(p.id)));
     }
   } catch (erro) {
@@ -437,7 +458,7 @@ router.get("/projetos", autenticar, async (_req: Request, res: Response) => {
 });
 
 // Rota: PUT /demandas/:id - editar demanda existente
-router.put("/demandas/:id", autenticar, async (req: Request, res: Response) => {
+router.put("/demandas/:id", autenticar, autorizar("Administrador", "Líder de Projeto"), async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
 
@@ -472,13 +493,22 @@ router.put("/demandas/:id", autenticar, async (req: Request, res: Response) => {
     const erros: string[] = [];
 
     // Campos que podem ser atualizados
-    const camposPermitidos = ["titulo", "descricao", "tipo", "prioridade", "responsavelId", "prazo", "status"];
+    const camposPermitidos = ["titulo", "descricao", "tipo", "prioridade", "responsavelId", "prazo", "status", "dataInicio"];
     const camposEnviados = Object.keys(corpo).filter((k) => camposPermitidos.includes(k));
 
     // CONTROLE DE ACESSO POR PERFIL (item 2.1 do escopo)
     const idUsuario = usuarioLogado.id;
     const respAtual = demandaAtual.RESPONSAVEL_ID ?? demandaAtual.responsavelId;
     const projetoIdDemanda = demandaAtual.PROJETO_ID ?? demandaAtual.projetoId;
+    const statusAtualPUT = demandaAtual.STATUS ?? demandaAtual.status;
+
+    // Se a demanda estiver Concluída ou Cancelada, só pode alterar o status
+    if (statusAtualPUT === "Concluída" || statusAtualPUT === "Cancelada") {
+      const camposNaoStatus = camposEnviados.filter((k) => k !== "status");
+      if (camposNaoStatus.length > 0) {
+        return res.status(403).json({ erro: "Demanda " + statusAtualPUT + " não pode ser editada. Apenas o status pode ser alterado." });
+      }
+    }
 
     if (perfil === "Membro da Equipe") {
       // Membro só edita demandas das quais é responsável
@@ -492,7 +522,7 @@ router.put("/demandas/:id", autenticar, async (req: Request, res: Response) => {
       }
     } else if (perfil === "Líder de Projeto") {
       // Líder só edita demandas de projetos aos quais está vinculado
-      const projetosPermitidos = projetosDoUsuario(idUsuario, perfil);
+      const projetosPermitidos = await projetosDoUsuarioComBanco(idUsuario, perfil);
       if (!projetosPermitidos.includes(projetoIdDemanda)) {
         return res.status(403).json({ erro: "Líder de Projeto só pode editar demandas de projetos aos quais está vinculado." });
       }
@@ -538,12 +568,12 @@ router.put("/demandas/:id", autenticar, async (req: Request, res: Response) => {
     }
 
     // Validar transição de status
-    let statusAtual = demandaAtual.STATUS ?? demandaAtual.status;
-    if (corpo.status !== undefined && corpo.status !== statusAtual) {
-      if (!transicaoStatusValida(statusAtual, corpo.status)) {
-        erros.push(`Transição de status inválida: de "${statusAtual}" para "${corpo.status}".`);
+    // statusAtualPUT já foi definido acima
+    if (corpo.status !== undefined && corpo.status !== statusAtualPUT) {
+      if (!transicaoStatusValida(statusAtualPUT, corpo.status)) {
+        erros.push(`Transição de status inválida: de "${statusAtualPUT}" para "${corpo.status}".`);
       }
-      if (!perfilPodeMudarStatus(perfil, statusAtual, corpo.status)) {
+      if (!perfilPodeMudarStatus(perfil, statusAtualPUT, corpo.status)) {
         erros.push(`Seu perfil "${perfil}" não pode fazer essa transição de status.`);
       }
     }
@@ -553,9 +583,13 @@ router.put("/demandas/:id", autenticar, async (req: Request, res: Response) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(corpo.prazo)) {
         erros.push('O campo "prazo" deve estar no formato AAAA-MM-DD.');
       } else {
-        const ehFeriado = await prazoEhFeriado(corpo.prazo);
-        if (ehFeriado) {
-          erros.push(`A data ${corpo.prazo} é feriado nacional. Não é possível definir como prazo.`);
+        try {
+          const ehFeriado = await prazoEhFeriado(corpo.prazo);
+          if (ehFeriado) {
+            erros.push(`A data ${corpo.prazo} é feriado nacional. Não é possível definir como prazo.`);
+          }
+        } catch (erro) {
+          erros.push(erro instanceof Error ? erro.message : "Erro ao verificar feriado nacional.");
         }
       }
     }
@@ -577,6 +611,7 @@ router.put("/demandas/:id", autenticar, async (req: Request, res: Response) => {
               STATUS = NVL(:status, STATUS),
               PROJETO_ID = NVL(:projetoId, PROJETO_ID),
               RESPONSAVEL_ID = NVL(:responsavelId, RESPONSAVEL_ID),
+              DATA_INICIO = NVL(:dataInicio, DATA_INICIO),
               DATA_ATUALIZACAO = TO_DATE(:hoje, 'YYYY-MM-DD'),
               PRAZO = CASE WHEN :prazo IS NOT NULL THEN TO_DATE(:prazo, 'YYYY-MM-DD') ELSE PRAZO END
             WHERE ID = :id
@@ -588,6 +623,7 @@ router.put("/demandas/:id", autenticar, async (req: Request, res: Response) => {
           status: corpo.status ?? null,
           projetoId: corpo.projetoId !== undefined ? Number(corpo.projetoId) : null,
           responsavelId: corpo.responsavelId !== undefined ? Number(corpo.responsavelId) : null,
+          dataInicio: corpo.dataInicio ?? null,
           hoje,
           prazo: corpo.prazo ?? null,
           id,
@@ -595,8 +631,8 @@ router.put("/demandas/:id", autenticar, async (req: Request, res: Response) => {
 
         // Registra histórico de alterações nos campos que mudaram
         const camposParaHistorico: Array<{ campo: string; valorAnterior: any; valorNovo: any }> = [];
-        if (corpo.status !== undefined && corpo.status !== statusAtual) {
-          camposParaHistorico.push({ campo: "status", valorAnterior: statusAtual, valorNovo: corpo.status });
+        if (corpo.status !== undefined && corpo.status !== statusAtualPUT) {
+          camposParaHistorico.push({ campo: "status", valorAnterior: statusAtualPUT, valorNovo: corpo.status });
         }
         if (corpo.responsavelId !== undefined) {
           const respAnt = demandaAtual.RESPONSAVEL_ID ?? demandaAtual.responsavelId;
@@ -643,6 +679,7 @@ router.put("/demandas/:id", autenticar, async (req: Request, res: Response) => {
           status: d.STATUS,
           projetoId: d.PROJETO_ID,
           responsavelId: d.RESPONSAVEL_ID,
+          dataInicio: d.DATA_INICIO,
           dataCriacao: d.DATA_CRIACAO,
           dataAtualizacao: d.DATA_ATUALIZACAO,
           prazo: d.PRAZO,
@@ -664,6 +701,7 @@ router.put("/demandas/:id", autenticar, async (req: Request, res: Response) => {
       if (corpo.projetoId !== undefined) d.projetoId = Number(corpo.projetoId);
       if (corpo.responsavelId !== undefined) d.responsavelId = corpo.responsavelId ? Number(corpo.responsavelId) : null;
       if (corpo.prazo !== undefined) d.prazo = corpo.prazo ?? null;
+      if (corpo.dataInicio !== undefined) d.dataInicio = corpo.dataInicio;
       d.dataAtualizacao = hoje;
       return res.status(200).json(d);
     }
@@ -718,11 +756,11 @@ router.patch("/demandas/:id/cancelar", autenticar, autorizar("Administrador", "L
       }
     }
 
-    const statusAtual = demandaAtual.STATUS ?? demandaAtual.status;
-    if (statusAtual === "Concluída") {
+    const statusAtualPUT = demandaAtual.STATUS ?? demandaAtual.status;
+    if (statusAtualPUT === "Concluída") {
       return res.status(400).json({ erro: "Não é possível cancelar uma demanda já concluída." });
     }
-    if (statusAtual === "Cancelada") {
+    if (statusAtualPUT === "Cancelada") {
       return res.status(400).json({ erro: "Esta demanda já está cancelada." });
     }
 
@@ -739,7 +777,7 @@ router.patch("/demandas/:id/cancelar", autenticar, autorizar("Administrador", "L
         await consultar<any>(`
           INSERT INTO HISTORICO_ALTERACOES (DEMANDA_ID, USUARIO_ID, CAMPO_ALTERADO, VALOR_ANTERIOR, VALOR_NOVO)
           VALUES (:id, :idUsuario, 'status', :valorAnterior, 'Cancelada')
-        `, { id, idUsuario, valorAnterior: statusAtual });
+        `, { id, idUsuario, valorAnterior: statusAtualPUT });
 
         return res.status(200).json({ mensagem: "Demanda cancelada com sucesso.", id });
       } catch (erroOracle) {

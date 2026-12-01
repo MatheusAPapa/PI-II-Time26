@@ -118,9 +118,15 @@
             </div>
 
             <script>
-              comSessao(function () {
+              comSessao(function (usuario) {
               const params = new URLSearchParams(window.location.search);
               const demandaId = params.get("id");
+
+              // Esconde o link Cadastro para Membro da Equipe
+              if (usuario && usuario.perfil === "Membro da Equipe") {
+                const navCadastro = document.querySelector("#navCadastroDetalhes");
+                if (navCadastro) navCadastro.style.display = "none";
+              }
 
               if (!demandaId) {
                 document.getElementById("erro-mensagem").textContent = "ID da demanda não informado.";
@@ -146,10 +152,13 @@
                   document.getElementById("detalhe-tipo").textContent = d.tipo || d.TIPO;
                   document.getElementById("detalhe-prioridade").textContent = d.prioridade || d.PRIORIDADE;
                   document.getElementById("detalhe-status").textContent = d.status || d.STATUS;
-                  document.getElementById("detalhe-projeto").textContent = d.projeto || "Não informado";
-                  document.getElementById("detalhe-responsavel").textContent = d.responsavel || "Não atribuído";
+                  document.getElementById("detalhe-projeto").textContent = d.PROJETO || d.projeto || "Não informado";
+                  document.getElementById("detalhe-responsavel").textContent = d.responsavel || d.RESPONSAVEL || "Não atribuído";
                   document.getElementById("detalhe-descricao").textContent = d.descricao || d.DESCRICAO || "";
-                  document.getElementById("detalhe-dataCriacao").textContent = d.dataCriacao || d.DATA_CRIACAO || "";
+                  // Formatar data de criação para exibição amigável
+                  const dataCriacaoRaw = d.dataCriacao || d.DATA_CRIACAO || "";
+                  const dataCriacaoFormatada = dataCriacaoRaw ? new Date(dataCriacaoRaw).toLocaleDateString("pt-BR") : "";
+                  document.getElementById("detalhe-dataCriacao").textContent = dataCriacaoFormatada || "-";
                   document.getElementById("detalhe-prazo").textContent = d.prazo || d.PRAZO || "Sem prazo";
 
                   document.getElementById("cardDemanda").style.display = "block";

@@ -68,6 +68,8 @@ export interface Demanda {
   projetoId: number;
   /* Id do usuário responsável. Pode ser null: o responsável é opcional. */
   responsavelId: number | null;
+  /* Data de início da demanda (opcional). */
+  dataInicio: string | null;
   /* Data e hora de criação no formato ISO . */
   dataCriacao: string;
   /* Data e hora da última atualização, também em ISO. */

@@ -6,7 +6,7 @@ import { Demanda, Projeto, Usuario } from "./tipo";
 export async function buscarDemandas(): Promise< Demanda[]> {
   const linhas = await consultar<any>(`
     SELECT ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS,
-           PROJETO_ID, RESPONSAVEL_ID, DATA_CRIACAO, DATA_ATUALIZACAO,
+           PROJETO_ID, RESPONSAVEL_ID, DATA_INICIO, DATA_CRIACAO, DATA_ATUALIZACAO,
            TO_CHAR(PRAZO, 'YYYY-MM-DD') AS PRAZO
       FROM DEMANDAS`);
 
@@ -20,6 +20,7 @@ export async function buscarDemandas(): Promise< Demanda[]> {
     status: l.STATUS,
     projetoId: l.PROJETO_ID,
     responsavelId: l.RESPONSAVEL_ID,
+    dataInicio: l.DATA_INICIO,
     dataCriacao: l.DATA_CRIACAO ? l.DATA_CRIACAO.toISOString() : "",
     dataAtualizacao: l.DATA_ATUALIZACAO ? l.DATA_ATUALIZACAO.toISOString() : "",
     prazo: l.PRAZO, // texto AAAA-MM-DD, ou null se não houver prazo

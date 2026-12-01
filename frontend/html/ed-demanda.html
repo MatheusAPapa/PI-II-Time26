@@ -144,96 +144,14 @@
       // Verifica permissão de edição com base no parâmetro ?id= da URL
       const params = new URLSearchParams(window.location.search);
       const demandaId = params.get("id");
-        // Carrega projetos para o select
-        const selectProjeto = document.getElementById("projeto");
-        fetch("/projetos", {
-          headers: headersApi(),
-          credentials: "same-origin",
-        })
-          .then(async (res) => {
-            if (!res.ok) {
-              selectProjeto.innerHTML = '<option value="">Erro ao carregar projetos</option>';
-              return;
-            }
-            const projetos = await res.json();
-            selectProjeto.innerHTML = '<option value="">Selecione um projeto</option>';
-            projetos.forEach((p) => {
-              const opt = document.createElement("option");
-              opt.value = p.id;
-              opt.textContent = p.nome;
-              selectProjeto.appendChild(opt);
-            });
-          })
-          .catch(() => {
-            selectProjeto.innerHTML = '<option value="">Erro ao carregar projetos</option>';
-          });
 
-        // Carrega responsáveis da API para preencher o select
-        const selectResponsavel = document.getElementById("responsavel");
-        fetch("/usuarios", {
-          headers: headersApi(),
-          credentials: "same-origin",
-        })
-          .then(async (res) => {
-            if (!res.ok) {
-              selectResponsavel.innerHTML = '<option value="">Erro ao carregar responsáveis</option>';
-              return;
-            }
-            const usuarios = await res.json();
-            usuarios.forEach((u) => {
-              const opt = document.createElement("option");
-              opt.value = u.id;
-              opt.textContent = u.nome;
-              selectResponsavel.appendChild(opt);
-            });
-          })
-          .catch(() => {
-            selectResponsavel.innerHTML = '<option value="">Erro ao carregar responsáveis</option>';
-          });
-
-        // Busca a demanda para pré-preencher o formulário e verificar permissão
-        fetch(`/demandas/${demandaId}`, {
-          headers: headersApi(),
-          credentials: "same-origin",
-        })
-          .then(async (res) => {
-            if (!res.ok) {
-              document.getElementById("mensagemBloqueioEdicao").style.display = "block";
-              document.getElementById("corpoDemanda").style.display = "none";
-              document.querySelector("#rodapeDemanda").style.display = "none";
-              return;
-            }
-            const d = await res.json();
-            const responsavelId = d.responsavelId ?? d.RESPONSAVEL_ID;
-
-            // Pré-preenche os campos com os dados da demanda
-            document.getElementById("titulo").value = d.titulo || "";
-            document.getElementById("descricao").value = d.descricao || "";
-            document.getElementById("projeto").value = d.projetoId ?? d.PROJETO_ID ?? "";
-            document.getElementById("tipoDemanda").value = d.tipo || d.TIPO || "";
-            document.getElementById("prioridade").value = d.prioridade ?? d.PRIORIDADE ?? "";
-            document.getElementById("prazo").value = d.prazo ? String(d.prazo).split("T")[0] : "";
-            document.getElementById("responsavel").value = d.responsavelId ?? d.RESPONSAVEL_ID ?? "";
-
-            if (!podeEditarDemanda(responsavelId)) {
-              document.getElementById("mensagemBloqueioEdicao").style.display = "block";
-              document.getElementById("corpoDemanda").style.display = "none";
-              document.querySelector("#rodapeDemanda").style.display = "none";
-            } else {
-              // Se for Membro, só pode editar o campo status
-              if (usuarioEd.perfil === "Membro da Equipe") {
-                document.querySelectorAll("#corpoDemanda input, #corpoDemanda select, #corpoDemanda textarea").forEach((el) => {
-                  el.disabled = true;
-                });
-                // Habilita apenas o select de status se existir
-                const statusSelect = document.getElementById("statusDemanda");
-                if (statusSelect) statusSelect.disabled = false;
-              }
-            }
-          })
-          .catch(() => {
-            // Em caso de erro, permite tentar (o backend vai validar de qualquer forma)
-          });
+      // Bloqueia Membro da Equipe: não pode acessar a tela de edição
+      if (usuarioEd.perfil === "Membro da Equipe") {
+        document.getElementById("mensagemBloqueioEdicao").style.display = "block";
+        document.getElementById("corpoDemanda").style.display = "none";
+        document.querySelector("#rodapeDemanda").style.display = "none";
+        return;
+      }
       });
     </script>
 </body>

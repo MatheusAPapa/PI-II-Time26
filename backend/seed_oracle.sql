@@ -66,6 +66,9 @@ CREATE TABLE HISTORICO_ALTERACOES (
     CONSTRAINT FK_HISTORICO_USUARIO FOREIGN KEY (USUARIO_ID) REFERENCES USUARIOS(ID)
 );
 
+-- Adicionar coluna DATA_INICIO à tabela DEMANDAS (se ainda não existir)
+ALTER TABLE DEMANDAS ADD (DATA_INICIO DATE);
+
 -- 3. Inserir PROJETOS
 
 INSERT INTO PROJETOS (ID, NOME) VALUES (1, 'Sistema de Acompanhamento de Demandas');
@@ -95,20 +98,20 @@ INSERT INTO PROJETO_USUARIO (USUARIO_ID, PROJETO_ID) VALUES (5, 1);
 
 -- 5. Inserir DEMANDAS (5 demandas)
 
-INSERT INTO DEMANDAS (ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS, PROJETO_ID, RESPONSAVEL_ID, DATA_CRIACAO, DATA_ATUALIZACAO, PRAZO)
-VALUES (1, 'Criar tela de login com validação', 'Desenvolver a tela de login com validação dos campos.', 'Tarefa', 'Alta', 'Concluída', 1, 3, TO_DATE('2026-10-20', 'YYYY-MM-DD'), TO_DATE('2026-11-03', 'YYYY-MM-DD'), TO_DATE('2026-11-04', 'YYYY-MM-DD'));
+INSERT INTO DEMANDAS (ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS, PROJETO_ID, RESPONSAVEL_ID, DATA_INICIO, DATA_CRIACAO, DATA_ATUALIZACAO, PRAZO)
+VALUES (1, 'Criar tela de login com validação', 'Desenvolver a tela de login com validação dos campos.', 'Tarefa', 'Alta', 'Concluída', 1, 3, TO_DATE('2026-10-20', 'YYYY-MM-DD'), TO_DATE('2026-10-20', 'YYYY-MM-DD'), TO_DATE('2026-11-03', 'YYYY-MM-DD'), TO_DATE('2026-11-04', 'YYYY-MM-DD'));
 
-INSERT INTO DEMANDAS (ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS, PROJETO_ID, RESPONSAVEL_ID, DATA_CRIACAO, DATA_ATUALIZACAO, PRAZO)
-VALUES (2, 'Corrigir erro ao salvar demanda', 'Ao salvar uma demanda sem responsável o sistema trava.', 'Defeito', 'Crítica', 'Aberta', 1, NULL, TO_DATE('2026-11-07', 'YYYY-MM-DD'), TO_DATE('2026-11-07', 'YYYY-MM-DD'), TO_DATE('2026-11-11', 'YYYY-MM-DD'));
+INSERT INTO DEMANDAS (ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS, PROJETO_ID, RESPONSAVEL_ID, DATA_INICIO, DATA_CRIACAO, DATA_ATUALIZACAO, PRAZO)
+VALUES (2, 'Corrigir erro ao salvar demanda', 'Ao salvar uma demanda sem responsável o sistema trava.', 'Defeito', 'Crítica', 'Aberta', 1, NULL, NULL, TO_DATE('2026-11-07', 'YYYY-MM-DD'), TO_DATE('2026-11-07', 'YYYY-MM-DD'), TO_DATE('2026-11-11', 'YYYY-MM-DD'));
 
-INSERT INTO DEMANDAS (ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS, PROJETO_ID, RESPONSAVEL_ID, DATA_CRIACAO, DATA_ATUALIZACAO, PRAZO)
-VALUES (3, 'Documentar as rotas da API', 'Escrever a documentação das rotas GET e POST.', 'Documentação', 'Baixa', 'Aberta', 2, 4, TO_DATE('2026-11-06', 'YYYY-MM-DD'), TO_DATE('2026-11-06', 'YYYY-MM-DD'), TO_DATE('2026-11-19', 'YYYY-MM-DD'));
+INSERT INTO DEMANDAS (ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS, PROJETO_ID, RESPONSAVEL_ID, DATA_INICIO, DATA_CRIACAO, DATA_ATUALIZACAO, PRAZO)
+VALUES (3, 'Documentar as rotas da API', 'Escrever a documentação das rotas GET e POST.', 'Documentação', 'Baixa', 'Aberta', 2, 4, TO_DATE('2026-11-06', 'YYYY-MM-DD'), TO_DATE('2026-11-06', 'YYYY-MM-DD'), TO_DATE('2026-11-06', 'YYYY-MM-DD'), TO_DATE('2026-11-19', 'YYYY-MM-DD'));
 
-INSERT INTO DEMANDAS (ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS, PROJETO_ID, RESPONSAVEL_ID, DATA_CRIACAO, DATA_ATUALIZACAO, PRAZO)
-VALUES (4, 'Implementar filtros na listagem', 'Permitir filtrar a listagem por status e prioridade.', 'Melhoria', 'Média', 'Em andamento', 1, 5, TO_DATE('2026-11-02', 'YYYY-MM-DD'), TO_DATE('2026-11-01', 'YYYY-MM-DD'), TO_DATE('2026-11-12', 'YYYY-MM-DD'));
+INSERT INTO DEMANDAS (ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS, PROJETO_ID, RESPONSAVEL_ID, DATA_INICIO, DATA_CRIACAO, DATA_ATUALIZACAO, PRAZO)
+VALUES (4, 'Implementar filtros na listagem', 'Permitir filtrar a listagem por status e prioridade.', 'Melhoria', 'Média', 'Em andamento', 1, 5, TO_DATE('2026-11-02', 'YYYY-MM-DD'), TO_DATE('2026-11-02', 'YYYY-MM-DD'), TO_DATE('2026-11-01', 'YYYY-MM-DD'), TO_DATE('2026-11-12', 'YYYY-MM-DD'));
 
-INSERT INTO DEMANDAS (ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS, PROJETO_ID, RESPONSAVEL_ID, DATA_CRIACAO, DATA_ATUALIZACAO, PRAZO)
-VALUES (5, 'Falha de autenticação para o perfil Membro', 'Membros da equipe não conseguem entrar no sistema.', 'Defeito', 'Crítica', 'Em andamento', 2, 2, TO_DATE('2026-11-03', 'YYYY-MM-DD'), TO_DATE('2026-11-01', 'YYYY-MM-DD'), TO_DATE('2026-11-10', 'YYYY-MM-DD'));
+INSERT INTO DEMANDAS (ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS, PROJETO_ID, RESPONSAVEL_ID, DATA_INICIO, DATA_CRIACAO, DATA_ATUALIZACAO, PRAZO)
+VALUES (5, 'Falha de autenticação para o perfil Membro', 'Membros da equipe não conseguem entrar no sistema.', 'Defeito', 'Crítica', 'Em andamento', 2, 2, TO_DATE('2026-11-03', 'YYYY-MM-DD'), TO_DATE('2026-11-03', 'YYYY-MM-DD'), TO_DATE('2026-11-01', 'YYYY-MM-DD'), TO_DATE('2026-11-10', 'YYYY-MM-DD'));
 
 COMMIT;
 

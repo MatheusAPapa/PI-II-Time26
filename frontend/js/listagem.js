@@ -11,13 +11,24 @@ const btnLimpar = document.querySelector("#btnLimpar");
 const corpoTabela = document.querySelector("tbody");
 
 // Só começa depois que GET /sessao confirmou quem está logado.
-comSessao(function () {
+comSessao(function (usuario) {
     // Oculta o botão de nova demanda se o usuário não for Admin ou Líder
     if (!podeCadastrarDemanda()) {
         btnNovaDemanda.style.display = "none";
         const navCadastro = document.querySelector("#navCadastroListagem");
         if (navCadastro) navCadastro.style.display = "none";
     }
+
+    // Membro só visualiza demandas atribuídas a ele: esconde o filtro de responsável
+    if (usuario && usuario.perfil === "Membro da Equipe") {
+        const selectResponsavel = document.querySelector("#selectResponsavel");
+        if (selectResponsavel) selectResponsavel.style.display = "none";
+    }
+
+    // Botão + Nova Demanda redireciona para a tela de cadastro
+    btnNovaDemanda.addEventListener("click", () => {
+        window.location.href = "cad-demanda.html";
+    });
 
     carregarDemandas();
     carregarResponsaveis();

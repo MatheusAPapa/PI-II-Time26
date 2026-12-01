@@ -3,7 +3,7 @@ import { Router, Request, Response } from "express";
 import { autenticar } from "../middleware/auth";
 import { consultar } from "../data/conexao";
 import { oracleDisponível } from "../BD";
-import { demandas, usuarios, projetosDoUsuario, projetosDoUsuarioComBanco } from "../data/dados";
+import { demandas, usuarios, projetos, projetosDoUsuario, projetosDoUsuarioComBanco } from "../data/dados";
 // Rotas de Detalhes da Demanda
 const router = Router();
 
@@ -32,13 +32,17 @@ router.get("/demandas/:id", autenticar, async (req: Request, res: Response) => {
     if (oracleDisponível) {
         try {
             const linhas = await consultar<any>(`
-                SELECT ID, TITULO, DESCRICAO, TIPO, PRIORIDADE, STATUS,
-                       PROJETO_ID, RESPONSAVEL_ID,
-                       TO_CHAR(DATA_CRIACAO, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_CRIACAO,
-                       TO_CHAR(DATA_ATUALIZACAO, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_ATUALIZACAO,
-                       TO_CHAR(PRAZO, 'YYYY-MM-DD') AS PRAZO
-                      FROM DEMANDAS
-                     WHERE ID = :id
+                SELECT D.ID, D.TITULO, D.DESCRICAO, D.TIPO, D.PRIORIDADE, D.STATUS,
+                       D.PROJETO_ID, D.RESPONSAVEL_ID,
+                       TO_CHAR(D.DATA_INICIO, 'YYYY-MM-DD') AS DATA_INICIO,
+                       TO_CHAR(D.DATA_CRIACAO, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_CRIACAO,
+                       TO_CHAR(D.DATA_ATUALIZACAO, 'YYYY-MM-DD"T"HH24:MI:SS') AS DATA_ATUALIZACAO,
+                       TO_CHAR(D.PRAZO, 'YYYY-MM-DD') AS PRAZO,
+                       U.NOME AS RESPONSAVEL,
+                       P.NOME AS PROJETO
+                      FROM DEMANDAS D
+                      LEFT JOIN USUARIOS U ON D.RESPONSAVEL_ID = U.ID
+                     WHERE D.ID = :id
                 `, { id });
             demanda = linhas[0];
         } catch {
@@ -47,7 +51,25 @@ router.get("/demandas/:id", autenticar, async (req: Request, res: Response) => {
     }
     // Fallback: busca na memória se Oracle não encontrou ou não está disponível
     if (!demanda) {
-        demanda = demandas.find((d) => d.id === id) || null;
+        const d = demandas.find((d) => d.id === id);
+        if (d) {
+            demanda = {
+                ID: d.id,
+                TITULO: d.titulo,
+                DESCRICAO: d.descricao,
+                TIPO: d.tipo,
+                PRIORIDADE: d.prioridade,
+                STATUS: d.status,
+                PROJETO_ID: d.projetoId,
+                RESPONSAVEL_ID: d.responsavelId,
+                DATA_CRIACAO: d.dataCriacao,
+                DATA_ATUALIZACAO: d.dataAtualizacao,
+                PRAZO: d.prazo,
+                RESPONSAVEL: usuarios.find((u) => u.id === d.responsavelId)?.nome ?? null,
+                PROJETO: projetos.find((p) => p.id === d.projetoId)?.nome ?? null,
+            };
+        }
+        demanda = demanda || null;
     }
 
     if (!demanda) {
@@ -140,7 +162,7 @@ router.get("/demandas/:id/comentarios", autenticar, async (req: Request, res: Re
     if (perfil === "Membro da Equipe") {
         const acesso = await demandaPertenceAoUsuario(id);
         if (!acesso.permitido) {
-            res.status(403).json({ erro: "Você só pode ver comentários de demandas das quais é responsável." });
+            res.status(403).json({ erro: "Você não tem permissão para ver comentários desta demanda." });
             return;
         }
     } else if (perfil === "Líder de Projeto") {

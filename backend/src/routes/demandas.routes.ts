@@ -40,6 +40,7 @@ function formatarDadosDemanda(
     projeto: projetoEncontrado ? projetoEncontrado.nome : "Não informado",
     responsavel: responsavelEncontrado ? responsavelEncontrado.nome : "Não atribuído",
     responsavelId: itemDemanda.responsavelId ?? null,
+    dataInicio: itemDemanda.dataInicio || null,
     dataCriacao: itemDemanda.dataCriacao || "Sem data",
     prazo: itemDemanda.prazo || "Sem prazo",
   };
@@ -90,7 +91,7 @@ router.get("/", autenticar, async (req: Request, res: Response) => {
           return projetoVinculado;
         }
         if (perfil === "Membro da Equipe") {
-          return projetoVinculado || eResponsavel;
+          return eResponsavel;
         }
         return false;
       });
@@ -122,7 +123,10 @@ router.get("/", autenticar, async (req: Request, res: Response) => {
     if (busca) {
       const termoBusca = String(busca).toLowerCase();
       listaFiltrada = listaFiltrada.filter(
-        (demanda) => demanda.titulo.toLowerCase().includes(termoBusca) || String(demanda.id).includes(termoBusca)
+        (demanda) =>
+          demanda.titulo.toLowerCase().includes(termoBusca) ||
+          String(demanda.id).includes(termoBusca) ||
+          `00${demanda.id}`.includes(termoBusca) // ID formatado com zeros à esquerda (ex: "005")
       );
     }
 

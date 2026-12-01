@@ -79,6 +79,56 @@ if (usuario.perfil === "Membro da Equipe") {
   });
 }
 
+// Carrega projetos para o select
+async function carregarProjetos() {
+  try {
+    const resposta = await fetch(`${API_BASE}/projetos`, {
+      headers: headersApi(),
+      credentials: "same-origin",
+    });
+    if (!resposta.ok) {
+      campoProjeto.innerHTML = '<option value="">Erro ao carregar projetos</option>';
+      return;
+    }
+    const projetos = await resposta.json();
+    campoProjeto.innerHTML = '<option value="">Selecione um projeto</option>';
+    projetos.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.nome;
+      campoProjeto.appendChild(opt);
+    });
+  } catch (erro) {
+    console.error("Erro ao carregar projetos:", erro);
+    campoProjeto.innerHTML = '<option value="">Erro ao carregar projetos</option>';
+  }
+}
+
+// Carrega responsáveis para o select
+async function carregarResponsaveis() {
+  try {
+    const resposta = await fetch(`${API_BASE}/usuarios`, {
+      headers: headersApi(),
+      credentials: "same-origin",
+    });
+    if (!resposta.ok) {
+      campoResponsavel.innerHTML = '<option value="">Erro ao carregar responsáveis</option>';
+      return;
+    }
+    const usuarios = await resposta.json();
+    campoResponsavel.innerHTML = '<option value="">Selecione o responsável</option>';
+    usuarios.forEach((u) => {
+      const opt = document.createElement("option");
+      opt.value = u.id;
+      opt.textContent = u.nome;
+      campoResponsavel.appendChild(opt);
+    });
+  } catch (erro) {
+    console.error("Erro ao carregar responsáveis:", erro);
+    campoResponsavel.innerHTML = '<option value="">Erro ao carregar responsáveis</option>';
+  }
+}
+
 // Busca os dados atuais da demanda para preencher o formulário
 async function carregarDemanda() {
   try {
@@ -86,46 +136,73 @@ async function carregarDemanda() {
       headers: headersApi(),
       credentials: "same-origin",
     });
-    if (resposta.ok) {
-      const d = await resposta.json();
-      campoTitulo.value = d.titulo || "";
-      campoDescricao.value = d.descricao || "";
-      campoProjeto.value = d.projetoId || "";
-      campoTipoDaDemanda.value = d.tipo || "";
-      campoPrioridade.value = d.prioridade || "";
-      campoPrazo.value = d.prazo ? d.prazo.split("T")[0] : "";
-      campoResponsavel.value = d.responsavelId || "";
-      if (btnStatus) btnStatus.value = d.status || "";
+    if (!resposta.ok) {
+      document.getElementById("mensagemBloqueioEdicao").style.display = "block";
+      document.getElementById("corpoDemanda").style.display = "none";
+      document.querySelector("#rodapeDemanda").style.display = "none";
+      return;
     }
+    const d = await resposta.json();
+    // Suporte a nomes de campo em maiúsculas (Oracle) e minúsculas (memória)
+    const campo = (maiusculo, minusculo) => d[maiusculo] !== undefined ? d[maiusculo] : d[minusculo];
+
+    campoTitulo.value = campo('TITULO', 'titulo') || "";
+    campoDescricao.value = campo('DESCRICAO', 'descricao') || "";
+    campoProjeto.value = campo('PROJETO_ID', 'projetoId') || "";
+    campoTipoDaDemanda.value = campo('TIPO', 'tipo') || "";
+    campoPrioridade.value = campo('PRIORIDADE', 'prioridade') || "";
+    campoPrazo.value = campo('PRAZO', 'prazo') ? String(campo('PRAZO', 'prazo')).split("T")[0] : "";
+    campoDataInicio.value = campo('DATA_INICIO', 'dataInicio') ? String(campo('DATA_INICIO', 'dataInicio')).split("T")[0] : "";
+    campoResponsavel.value = campo('RESPONSAVEL_ID', 'responsavelId') || "";
+    if (btnStatus) btnStatus.value = campo('STATUS', 'status') || "";
   } catch (erro) {
     console.error("Erro ao carregar demanda:", erro);
   }
 }
 
-carregarDemanda();
+// Carrega projetos e responsáveis primeiro, depois a demanda
+async function inicializarEdicao() {
+  await carregarProjetos();
+  await carregarResponsaveis();
+  await carregarDemanda();
+}
 
-// Botão Cancelar demanda
+inicializarEdicao();
+
+// Botão Fechar: volta para a listagem
+const btnFechar = document.querySelector(".fechar");
+if (btnFechar) {
+  btnFechar.addEventListener("click", () => {
+    window.location.href = "listagem.html";
+  });
+}
+
+// Botão Cancelar demanda: Membro não pode cancelar (somente Admin e Líder)
 const btnCancelar = document.querySelector(".cancelarDemanda");
 if (btnCancelar) {
-  btnCancelar.addEventListener("click", async () => {
-    if (!confirm("Tem certeza que deseja cancelar esta demanda?")) return;
-    try {
-      const resposta = await fetch(`${API_BASE}/demandas/${demandaId}/cancelar`, {
-        method: "PATCH",
-        headers: headersApi(),
-      credentials: "same-origin",
-      });
-      if (resposta.ok) {
-        alert("Demanda cancelada com sucesso!");
-        window.location.href = "listagem.html";
-      } else {
-        const erro = await resposta.json().catch(() => ({}));
-        alert("Erro ao cancelar: " + (erro.erro || erro.mensagem || `Status ${resposta.status}`));
+  if (usuario.perfil === "Membro da Equipe") {
+    btnCancelar.style.display = "none";
+  } else {
+    btnCancelar.addEventListener("click", async () => {
+      if (!confirm("Tem certeza que deseja cancelar esta demanda?")) return;
+      try {
+        const resposta = await fetch(`${API_BASE}/demandas/${demandaId}/cancelar`, {
+          method: "PATCH",
+          headers: headersApi(),
+        credentials: "same-origin",
+        });
+        if (resposta.ok) {
+          alert("Demanda cancelada com sucesso!");
+          window.location.href = "listagem.html";
+        } else {
+          const erro = await resposta.json().catch(() => ({}));
+          alert("Erro ao cancelar: " + (erro.erro || erro.mensagem || `Status ${resposta.status}`));
+        }
+      } catch (erro) {
+        alert("Não foi possível conectar ao servidor.");
       }
-    } catch (erro) {
-      alert("Não foi possível conectar ao servidor.");
-    }
-  });
+    });
+  }
 }
 
 Demanda.addEventListener("submit", function (event) {
@@ -157,6 +234,7 @@ if (usuario.perfil === "Membro da Equipe") {
     projetoId: projeto ? Number(projeto) : undefined,
     responsavelId: responsavel ? Number(responsavel) : null,
     prazo: prazo || null,
+    dataInicio: datai || null,
     status: btnStatus ? btnStatus.value.trim() : undefined,
   };
 }

@@ -181,6 +181,7 @@ if (DemandaValido) {
         projetoId: Number(projeto),
         responsavelId: responsavel ? Number(responsavel) : null,
         prazo: prazo || null,
+        dataInicio: datai || null,
     };
 
     fetch(`${API_BASE}/demandas`, {

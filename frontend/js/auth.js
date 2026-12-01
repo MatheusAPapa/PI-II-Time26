@@ -108,14 +108,14 @@ function podeCadastrarDemanda() {
 }
 
 // Retorna true se o usuário pode editar a demanda informada.
+// Apenas Administrador e Líder de Projeto podem editar demandas.
+// O Membro da Equipe só pode alterar o status das demandas atribuídas a ele,
+// o que é controlado separadamente no backend (PUT /demandas/:id).
 function podeEditarDemanda(responsavelId) {
   const usuario = obterUsuarioLogado();
   if (!usuario) return false;
   if (usuario.perfil === "Administrador") return true;
   if (usuario.perfil === "Líder de Projeto") return true;
-  if (usuario.perfil === "Membro da Equipe") {
-    return responsavelId != null && responsavelId !== "" && Number(responsavelId) === usuario.id;
-  }
   return false;
 }
 

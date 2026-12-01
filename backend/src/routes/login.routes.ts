@@ -119,7 +119,7 @@ router.post("/logout", (req:Request, res:Response) => {
     });
 });
 
-router.get("/usuarios", autenticar, autorizar("Administrador"), (req:Request, res:Response) => {
+router.get("/usuarios", autenticar, autorizar("Administrador", "Líder de Projeto"), (req:Request, res:Response) => {
     //achando o usuário específico
     const lista = usuarios.map((u) => ({
         id: u.id,
